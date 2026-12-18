@@ -12,6 +12,7 @@ The layout is built from `OandJ-Example.html`: header, horizontal navigation bar
 - `unlock.js` — password gate: unscrambles post texts and pictures with WebCrypto.
 - `tools/build_site.py` — build script: renders Markdown posts, crunches pictures, scrambles everything, writes `index.html`, `posts/*.html`, `assets/img/*-scrambled.png`.
 - `tools/fetch_immich.py` — pulls photos from an Immich album into `src/img/immich/`.
+- `tools/sync_site.py` — one-command flow: fetch new Immich photos, create draft posts for new photos, rebuild the site.
 - `tools/UltraCrunchatize_800percent.sh` — the example image pipeline this build follows.
 - `requirements.txt` — Python packages for the build (`markdown`, `Pillow`), plus system `magick` (ImageMagick).
 - `.env.example` — template for local secrets. Copy to `.env` and fill in. `.env` is gitignored.
@@ -72,6 +73,14 @@ Immich runs at `http://192.168.1.200:2283`. Create an API key in Immich account 
 - Reference downloaded photos in a post as `![Caption](immich/immich-12345678-name.jpg)`, then run the build.
 - Album assets are read via `GET /api/albums`, `GET /api/albums/{id}`, and `GET /api/assets/{id}/thumbnail?size=preview` with `x-api-key` (verified against Immich 3.4.2; endpoints vary slightly by version). Plaintext originals stay in `src/` and never deploy.
 
+### Automating the whole photo flow
+
+Add photos to the Website album in Immich, then run:
+
+    python3 tools/sync_site.py
+
+It fetches new photos from the album, creates a draft Markdown post in `src/posts/` for each new photo (named `YYYY-MM-<original name>.md`, dated by the photo's month-year, with `![Photo](immich/...)` already inside), and rebuilds the scrambled site. Edit the draft's title, excerpt and body afterwards, then run `python3 tools/build_site.py` again. `--no-drafts` fetches and rebuilds without creating drafts; `--force` re-downloads everything in the album first.
+
 ## How scrambling works
 
 Password -> PBKDF2-SHA256 (150,000 iterations, separate salts for text and images) -> 32-byte key -> xorshift32 random stream.
@@ -79,7 +88,7 @@ Password -> PBKDF2-SHA256 (150,000 iterations, separate salts for text and image
 - Texts: every text node inside an element carrying `data-scramble` gets a keyed monoalphabetic substitution over `A-Z a-z 0-9`. Nested markup survives, so full post pages with paragraphs and links scramble and unscramble intact. Spacing and punctuation stay put. Covers post titles, month-year dates, excerpts, post bodies and Relevant links.
 - Pictures: 4x4 block permutation on the crunched PNG. `unlock.js` reverses it on a canvas.
 - `unlock.js` checks the password against a scrambled token in `<body data-check="...">` first.
-- Unlock is per page; the password is not remembered across pages.
+- The unlocked state is remembered per browser tab in `sessionStorage` (`temeria:password`), so clicking a post link keeps the new page unlocked without asking again. It is cleared by the Lock button and when the tab closes. No cookie is used because cookies are sent to the server with every request; this secret stays in the browser. Change `sessionStorage` to `localStorage` in `unlock.js` if it should survive closing the tab.
 
 This is a client-side lock: casual visitors and search engines cannot read posts or see pictures, but anyone can brute-force the password offline. Not for secrets. Use a strong passphrase.
 

@@ -7,6 +7,7 @@ const SALT_IMAGE = "temeria:image:v1";
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 const CHECK_TEXT = "unlocked";
 const BLOCK = 4;
+const STORAGE_KEY = "temeria:password";
 
 class Rng {
   constructor(keyBytes) {
@@ -176,12 +177,77 @@ async function main() {
   const originalImg = new Map(imgEls.map((el) => [el, el.getAttribute("src")]));
   let unlocked = false;
 
+  // Remember the unlocked state for this tab so navigating to a post page does
+  // not ask for the password again. sessionStorage stays on this browser tab
+  // and is cleared when the tab closes or the user presses Lock.
+  function remember(password) {
+    try {
+      sessionStorage.setItem(STORAGE_KEY, password);
+    } catch (err) {
+      /* ignore storage failures */
+    }
+  }
+
+  function forget() {
+    try {
+      sessionStorage.removeItem(STORAGE_KEY);
+    } catch (err) {
+      /* ignore storage failures */
+    }
+  }
+
+  function recall() {
+    try {
+      return sessionStorage.getItem(STORAGE_KEY);
+    } catch (err) {
+      return null;
+    }
+  }
+
   function lock() {
     for (const [node, original] of textEntries) node.nodeValue = original;
     for (const el of imgEls) el.setAttribute("src", originalImg.get(el));
     unlocked = false;
+    forget();
     button.textContent = "Unlock";
     status.textContent = "Locked.";
+  }
+
+  async function unlockWith(password, silent) {
+    button.disabled = true;
+    if (!silent) status.textContent = "Checking...";
+    try {
+      const textKey = await deriveKey(password, SALT_TEXT);
+      const map = buildDecodeMap(textKey);
+      if (decodeText(document.body.dataset.check || "", map) !== CHECK_TEXT) {
+        if (silent) {
+          forget();
+        } else {
+          status.textContent = "Incorrect password.";
+        }
+        return false;
+      }
+      for (const [node, original] of textEntries) {
+        node.nodeValue = decodeText(original, map);
+      }
+      await Promise.all(imgEls.map((el) => unscrambleImage(el, password)));
+      unlocked = true;
+      input.value = "";
+      button.textContent = "Lock";
+      status.textContent = "Unlocked.";
+      remember(password);
+      return true;
+    } catch (err) {
+      console.error(err);
+      if (silent) {
+        forget();
+      } else {
+        status.textContent = "Could not unlock: " + err.message;
+      }
+      return false;
+    } finally {
+      button.disabled = false;
+    }
   }
 
   form.addEventListener("submit", async (event) => {
@@ -195,30 +261,12 @@ async function main() {
       status.textContent = "Enter the password first.";
       return;
     }
-    status.textContent = "Checking...";
-    button.disabled = true;
-    try {
-      const textKey = await deriveKey(password, SALT_TEXT);
-      const map = buildDecodeMap(textKey);
-      if (decodeText(document.body.dataset.check || "", map) !== CHECK_TEXT) {
-        status.textContent = "Incorrect password.";
-        return;
-      }
-      for (const [node, original] of textEntries) {
-        node.nodeValue = decodeText(original, map);
-      }
-      await Promise.all(imgEls.map((el) => unscrambleImage(el, password)));
-      unlocked = true;
-      input.value = "";
-      button.textContent = "Lock";
-      status.textContent = "Unlocked.";
-    } catch (err) {
-      console.error(err);
-      status.textContent = "Could not unlock: " + err.message;
-    } finally {
-      button.disabled = false;
-    }
+    await unlockWith(password, false);
   });
+
+  // Auto-unlock when arriving from another page in the same tab.
+  const saved = recall();
+  if (saved) await unlockWith(saved, true);
 }
 
 main();
