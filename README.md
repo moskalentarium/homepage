@@ -1,40 +1,44 @@
 # spevandy.info
 
-Personal family site. Plain HTML, CSS and a little JavaScript. No build step, no framework, no trackers.
+Personal family homepage. Plain HTML, CSS and a little JavaScript. No build step, no framework, no trackers.
 
 ## Files
 
-- `index.html` — the whole single page: hero, updates, gallery, about, contact.
+- `index.html` — the whole single page: masthead, sidebar boxes, update feed, gallery, about, contact.
 - `styles.css` — all styling. Design tokens live in `:root` at the top.
-- `main.js` — mobile menu toggle and gallery lightbox only.
-- `favicon.svg` — small monogram icon.
+- `main.js` — gallery lightbox only.
+- `favicon.svg` — small monogram icon, also used as the masthead badge.
 - `CNAME` — tells GitHub Pages to serve the site at spevandy.info. Do not delete.
 - `.nojekyll` — tells GitHub Pages to serve files as-is, skipping Jekyll.
+
+## Layout and look
+
+Classic personal-homepage layout: masthead with site name, teal gradient navigation bar, three columns (Navigation box on the left, update feed in the center, "What's New?" and Guest Book boxes on the right), and a teal footer. White page on a light gray background, 13px Tahoma/Arial, standard blue underlined links, boxed sidebar panels.
 
 ## Placeholders
 
 Copy and media are placeholders and marked in `index.html` with `PLACEHOLDER` comments.
 Search for `PLACEHOLDER` to find every spot that needs real content.
 
-Replacing a placeholder photo: swap the `<div class="ph" ...></div>` for an `<img>`:
+Replacing a placeholder photo: swap the `<div class="ph" ...></div>` or `<span class="ph" ...></span>` for an `<img>`:
 
 ```html
 <img src="assets/img/photo-name.jpg" alt="What is in the picture" loading="lazy">
 ```
 
-Hero photos work best at 4:5 (portrait). Update photos at 4:3. Gallery tiles adapt to any ratio.
-Convert photos to WebP and size them around 1600px wide before committing (see `assets/img/README`).
+Update thumbnails look best square (132px box, 264px source minimum). Gallery tiles are 4:3.
+Convert photos to WebP and size them around 1600px wide before committing (see `assets/img/README.md`).
 
 ## Adding an update
 
-Copy one `<li class="update">` block in the Updates section of `index.html`, then edit:
+Copy one `<article class="post">` block in the Updates section of `index.html`. Give it the next id (`update-04`), then edit:
 
-1. `.update-meta` — the date, e.g. `<time datetime="2026-12-18">18 December 2026</time>`.
-2. The `<h3>` title and the paragraph.
-3. The two photos in `.update-media`.
+1. The thumbnail in `.post-thumb`.
+2. The `<h3>` title and the `.post-date` line.
+3. The excerpt paragraph.
+4. Add the same title and link (`#update-04`) to the "What's New?" box in the right sidebar.
 
-Keep the newest entry at the top. When entries grow past about five, move older ones into
-an `updates/` folder as their own pages and link to them from the archive.
+Keep the newest entry at the top. The "Read more" link points at the entry's own id for now. When entries grow past about five, move older ones into an `updates/` folder as their own pages and link the title and "Read more" to those files.
 
 ## Local preview
 

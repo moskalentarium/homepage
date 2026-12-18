@@ -1,21 +1,3 @@
-// Mobile navigation toggle
-const navToggle = document.querySelector(".nav-toggle");
-const siteNav = document.getElementById("site-nav");
-
-if (navToggle && siteNav) {
-  navToggle.addEventListener("click", () => {
-    const open = siteNav.classList.toggle("is-open");
-    navToggle.setAttribute("aria-expanded", String(open));
-  });
-
-  siteNav.querySelectorAll("a").forEach((link) => {
-    link.addEventListener("click", () => {
-      siteNav.classList.remove("is-open");
-      navToggle.setAttribute("aria-expanded", "false");
-    });
-  });
-}
-
 // Lightbox for gallery tiles (works with .ph placeholders or real <img> elements)
 const lightbox = document.getElementById("lightbox");
 const lightboxMedia = document.getElementById("lightbox-media");
