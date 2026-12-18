@@ -1,8 +1,8 @@
-# spevandy.info
+# Temeria
 
-Personal family homepage. Plain HTML, CSS and one small JavaScript file for the password gate. No build framework, no trackers.
+Artem and Meredith's website. Plain HTML, CSS and one small JavaScript file for the password gate. No build framework, no trackers. Served at spevandy.info.
 
-The layout is built from `OandJ-Example.html`: header placeholder, horizontal navigation bar (Home + password section), main column, right column with Relevant box and About this site, footer. Times New Roman, black and white.
+The layout is built from `OandJ-Example.html`: header, horizontal navigation bar (Home + password section), main column, right column with Relevant box and About this site, footer with a single Return home link. Times New Roman, black and white.
 
 ## Files
 
@@ -14,11 +14,25 @@ The layout is built from `OandJ-Example.html`: header placeholder, horizontal na
 - `tools/fetch_immich.py` — pulls photos from an Immich album into `src/img/immich/`.
 - `tools/UltraCrunchatize_800percent.sh` — the example image pipeline this build follows.
 - `requirements.txt` — Python packages for the build (`markdown`, `Pillow`), plus system `magick` (ImageMagick).
+- `.env.example` — template for local secrets. Copy to `.env` and fill in. `.env` is gitignored.
 - `src/` — local plaintext source, gitignored so plaintext never lands in the public repo:
   - `src/posts/` — one `.md` file per post, plus `_template.md`
   - `src/templates/base.html` — page shell
   - `src/img/` — original pictures and Immich downloads
 - `CNAME` and `.nojekyll` — GitHub Pages settings. Never delete `CNAME`.
+
+## Secrets (.env)
+
+`.env` in the repo root is gitignored along with `.env.*` (except `.env.example`), `*.key`, `*.pem` and `secrets*`. Never commit real keys.
+
+Paste your Immich API key into `/home/artem/Documents/homepage/.env`:
+
+    IMMICH_URL=http://192.168.1.200:2283
+    IMMICH_API_KEY=paste-the-key-here
+    IMMICH_ALBUM=Website
+    SITE_PASSWORD=your site passphrase
+
+Both `tools/build_site.py` and `tools/fetch_immich.py` load `.env` automatically. Environment variables already set in the shell take precedence.
 
 ## Writing a post
 
@@ -43,20 +57,20 @@ Put photos in `src/img/` (original file) and reference them by filename. The bui
 
 ## Building
 
-    SITE_PASSWORD='your passphrase' python3 tools/build_site.py
+    python3 tools/build_site.py
 
-Rewrites `index.html`, `posts/*.html` and referenced `assets/img/*-scrambled.png`. Commit those outputs, not `src/`. Default placeholder password is `spevandy`; set a real one with `SITE_PASSWORD`.
+Uses `SITE_PASSWORD` from `.env` (or `SITE_PASSWORD=... python3 tools/build_site.py`). Rewrites `index.html`, `posts/*.html` and referenced `assets/img/*-scrambled.png`. Commit those outputs, not `src/` or `.env`.
 
 ## Fetching from Immich
 
-Immich runs at `http://192.168.1.200:2283`. Create an API key in Immich account settings and pick an album (or pass its id):
+Immich runs at `http://192.168.1.200:2283`. Create an API key in Immich account settings (Account Settings → API Keys), paste it into `.env` as `IMMICH_API_KEY`, and set `IMMICH_ALBUM` to the album name or id:
 
-    IMMICH_API_KEY='...' IMMICH_ALBUM='Website' python3 tools/fetch_immich.py
+    python3 tools/fetch_immich.py
 
-- Optional `IMMICH_URL` overrides the default URL; `--force` re-downloads existing assets.
+- `IMMICH_URL` and `IMMICH_ALBUM` also live in `.env`; `--force` re-downloads existing assets.
 - Downloads each image at preview size into `src/img/immich/immich-<shortid>-<name>.<ext>`, keeps `src/immich.json` as a manifest, and skips assets already present.
 - Reference downloaded photos in a post as `![Caption](immich/immich-12345678-name.jpg)`, then run the build.
-- Album assets are read via `GET /api/albums`, `GET /api/albums/{id}`, and `GET /api/assets/{id}/thumbnail?size=preview` with `x-api-key` (verified against Immich 3.4.2; endpoints vary slightly by version). API keys and env vars stay local, never commit them. Plaintext originals stay in `src/` and never deploy.
+- Album assets are read via `GET /api/albums`, `GET /api/albums/{id}`, and `GET /api/assets/{id}/thumbnail?size=preview` with `x-api-key` (verified against Immich 3.4.2; endpoints vary slightly by version). Plaintext originals stay in `src/` and never deploy.
 
 ## How scrambling works
 

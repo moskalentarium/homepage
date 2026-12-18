@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the scrambled static site for spevandy.info.
+"""Build the scrambled static site for Temeria (Artem and Meredith's website).
 
 Sources (local only, gitignored under src/):
   src/templates/base.html   page shell (header, nav bar, right column, footer)
@@ -45,12 +45,11 @@ OUT_POSTS_DIR = ROOT / "posts"
 OUT_IMG_DIR = ROOT / "assets" / "img"
 
 ITERATIONS = 150_000
-SALT_TEXT = b"spevandy.info:text:v1"
-SALT_IMAGE = b"spevandy.info:image:v1"
+SALT_TEXT = b"temeria:text:v1"
+SALT_IMAGE = b"temeria:image:v1"
 ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
 CHECK_TEXT = "unlocked"
 BLOCK = 4
-DEFAULT_PASSWORD = "spevandy"
 FEED_LIMIT = 5
 RELEVANT_LIMIT = 4
 VOID_TAGS = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
@@ -391,8 +390,28 @@ class SiteBuilder:
                 print(f"removed stale posts/{old.name}")
 
 
+def load_env_file() -> None:
+    """Load KEY=VALUE lines from the gitignored .env next to the repo."""
+    path = ROOT / ".env"
+    if not path.is_file():
+        return
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        value = value.strip().strip('"').strip("'")
+        if key and value:
+            os.environ.setdefault(key, value)
+
+
 def main() -> int:
-    password = os.environ.get("SITE_PASSWORD") or (sys.argv[1] if len(sys.argv) > 1 else "") or DEFAULT_PASSWORD
+    load_env_file()
+    password = os.environ.get("SITE_PASSWORD") or (sys.argv[1] if len(sys.argv) > 1 else "")
+    if not password:
+        print("Error: set SITE_PASSWORD in .env or the environment before building.", file=sys.stderr)
+        return 2
     builder = SiteBuilder(password)
     builder.build()
     return 0

@@ -2,8 +2,8 @@
 // Key derivation and scramble tables match the Python script byte for byte.
 
 const PBKDF2_ITERATIONS = 150000;
-const SALT_TEXT = "spevandy.info:text:v1";
-const SALT_IMAGE = "spevandy.info:image:v1";
+const SALT_TEXT = "temeria:text:v1";
+const SALT_IMAGE = "temeria:image:v1";
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 const CHECK_TEXT = "unlocked";
 const BLOCK = 4;

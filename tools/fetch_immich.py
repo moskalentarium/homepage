@@ -130,7 +130,24 @@ def safe_stem(name: str, asset_id: str) -> str:
     return f"immich-{short}" if not stem else f"immich-{short}-{stem}"[:80]
 
 
+def load_env_file() -> None:
+    """Load KEY=VALUE lines from the gitignored .env next to the repo."""
+    path = ROOT / ".env"
+    if not path.is_file():
+        return
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key = key.strip()
+        value = value.strip().strip('"').strip("'")
+        if key and value:
+            os.environ.setdefault(key, value)
+
+
 def main() -> int:
+    load_env_file()
     url = os.environ.get("IMMICH_URL") or DEFAULT_URL
     api_key = os.environ.get("IMMICH_API_KEY", "")
     album_ref = os.environ.get("IMMICH_ALBUM", "")
