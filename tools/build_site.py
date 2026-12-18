@@ -52,6 +52,7 @@ CHECK_TEXT = "unlocked"
 BLOCK = 4
 FEED_LIMIT = 5
 RELEVANT_LIMIT = 4
+PREVIEW_CHARS = 100
 VOID_TAGS = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
 
 
@@ -278,11 +279,12 @@ class SiteBuilder:
         body_html = markdown.markdown(body_md, extensions=["extra", "sane_lists"])
         body_html, first_image = self.convert_markdown_images(body_html)
 
-        excerpt = str(meta.get("excerpt", "")).strip()
-        if not excerpt:
-            plain = re.sub(r"<[^>]+>", " ", body_html)
-            plain = re.sub(r"\s+", " ", html.unescape(plain)).strip()
-            excerpt = (plain[:197] + "...") if len(plain) > 200 else plain
+        # Home page preview is always the first 100 characters of the post body.
+        plain = re.sub(r"<[^>]+>", " ", body_html)
+        plain = re.sub(r"\s+", " ", html.unescape(plain)).strip()
+        excerpt = plain[:PREVIEW_CHARS].rstrip()
+        if len(plain) > PREVIEW_CHARS:
+            excerpt += "..."
 
         return {
             "path": path,

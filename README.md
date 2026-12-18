@@ -43,12 +43,12 @@ Copy `src/posts/_template.md` to `src/posts/YYYY-MM-slug.md` (for example `2026-
     +++
     date = "2026-12"
     title = "Christmas Card 2026"
-    excerpt = "A short preview for the home page."
     +++
 
     Body text in Markdown. Pictures: save the original in `src/img/` and write
     `![Caption](filename.jpg)` in the body.
 
+- The home page preview is not a separate field. It is taken automatically from the first 100 characters of the post body.
 - `date` must be `YYYY-MM` and displays as "December 2026".
 - Filename after the `YYYY-MM-` prefix becomes the URL slug (`posts/christmas-card.html`).
 - First picture in the body becomes the preview thumbnail on the home page.
@@ -80,13 +80,13 @@ Add photos to the Website album in Immich, then run:
 
     bash tools/sync_and_build.sh
 
-or `python3 tools/sync_site.py` directly. It fetches new photos from the album into `src/img/`, creates a draft Markdown post in `src/posts/` for each new photo (named `YYYY-MM-<original name>.md`, dated by the photo's month-year, with `![Photo](immich-...)` already inside), and rebuilds the scrambled site. Edit the draft's title, excerpt and body afterwards, then run `python3 tools/build_site.py` again. `--no-drafts` fetches and rebuilds without creating drafts; `--force` re-downloads everything in the album first.
+or `python3 tools/sync_site.py` directly. It fetches new photos from the album into `src/img/`, creates a draft Markdown post in `src/posts/` for each new photo (named `YYYY-MM-<original name>.md`, dated by the photo's month-year, with `![Photo](immich-...)` already inside), and rebuilds the scrambled site. Edit the draft's title and body afterwards, then run `python3 tools/build_site.py` again. `--no-drafts` fetches and rebuilds without creating drafts; `--force` re-downloads everything in the album first.
 
 ## How scrambling works
 
 Password -> PBKDF2-SHA256 (150,000 iterations, separate salts for text and images) -> 32-byte key -> xorshift32 random stream.
 
-- Texts: every text node inside an element carrying `data-scramble` gets a keyed monoalphabetic substitution over `A-Z a-z 0-9`. Nested markup survives, so full post pages with paragraphs and links scramble and unscramble intact. Spacing and punctuation stay put. Covers post titles, month-year dates, excerpts, post bodies and Relevant links.
+- Texts: every text node inside an element carrying `data-scramble` gets a keyed monoalphabetic substitution over `A-Z a-z 0-9`. Nested markup survives, so full post pages with paragraphs and links scramble and unscramble intact. Spacing and punctuation stay put. Covers post titles, month-year dates, previews, post bodies and Relevant links.
 - Pictures: 4x4 block permutation on the crunched PNG. `unlock.js` reverses it on a canvas.
 - `unlock.js` checks the password against a scrambled token in `<body data-check="...">` first.
 - The unlocked state is remembered per browser tab in `sessionStorage` (`temeria:password`), so clicking a post link keeps the new page unlocked without asking again. It is cleared by the Lock button and when the tab closes. No cookie is used because cookies are sent to the server with every request; this secret stays in the browser. Change `sessionStorage` to `localStorage` in `unlock.js` if it should survive closing the tab.

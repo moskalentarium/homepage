@@ -8,7 +8,7 @@ Steps:
      draft post in src/posts/YYYY-MM-<name>.md using the photo's month-year.
   3. Rebuild the scrambled site (index.html, posts/*.html, assets/img).
 
-Then edit the draft's title, excerpt and story in src/posts/ and run
+Then edit the draft's title and story in src/posts/ and run
 `python3 tools/build_site.py` again.
 
 Flags:
@@ -81,7 +81,6 @@ def make_drafts() -> int:
             "+++\n"
             f'date = "{month}"\n'
             'title = "Post title goes here"\n'
-            'excerpt = "A short preview for the home page. Replace this text."\n'
             "+++\n\n"
             "Replace this paragraph with the story behind the picture.\n\n"
             f"![Photo]({filename})\n"
