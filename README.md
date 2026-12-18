@@ -6,11 +6,11 @@ The layout is built from `OandJ-Example.html`: header, horizontal navigation bar
 
 ## Files
 
-- `index.html` — generated home page with post previews. Do not edit by hand.
-- `posts/<slug>.html` — generated full post pages. Do not edit by hand.
+- `index.html`, `index-ru.html`, `index-sp.html` — generated home pages in English, Russian and Spanish. Do not edit by hand.
+- `posts/<slug>.html`, `<slug>-ru.html`, `<slug>-sp.html` — generated full post pages per language. Do not edit by hand.
 - `styles.css` — all styling.
 - `unlock.js` — password gate: unscrambles post texts and pictures with WebCrypto.
-- `tools/build_site.py` — build script: renders Markdown posts, crunches pictures, scrambles everything, writes `index.html`, `posts/*.html`, `assets/img/*-scrambled.png`, then commits and pushes them along with `src/posts/`.
+- `tools/build_site.py` — build script: renders Markdown posts, translates posts and interface into Russian and Spanish, crunches pictures, scrambles everything, writes `index*.html`, `posts/*.html`, `assets/img/*-scrambled.png`, then commits and pushes them along with `src/posts/`.
 - `tools/publish_site.py` — stages the generated site files and `src/posts`, commits and pushes to origin/main.
 - `tools/fetch_immich.py` — pulls photos from an Immich album into `src/img/`.
 - `tools/sync_site.py` — one-command flow: fetch new Immich photos, create draft posts for new photos, rebuild the site, commit and push.
@@ -85,11 +85,19 @@ or `python3 tools/sync_site.py` directly. It fetches new photos from the album i
 
 Writing workflow in short: edit or add a post in `src/posts/` (Obsidian works), save, run `bash tools/sync_and_build.sh` (or `python3 tools/build_site.py`). Date, filename, preview, images, scrambling, build, commit and push are handled for you. Prose remains the one manual part.
 
+## Languages and translation
+
+Every page gets three language buttons: EN, RU and SP, placed directly above the Relevant box. EN is the source language. RU is Russian and SP is Spanish (files use the `-sp` suffix and `<html lang="es">`).
+
+At build time `tools/build_site.py` translates post titles, month-year dates, post bodies, previews and the interface strings (nav, Password, buttons, messages, Relevant, About this site, footer) through Google Translate's public endpoint `translate.googleapis.com`. No API key is needed. Translations are cached in the local gitignored file `src/translations.json`, so repeat builds make no network calls and only new or edited text is retranslated. If the endpoint is unreachable on a clean cache, the build fails instead of publishing untranslated pages.
+
+Translated text is scrambled like the English text, with a scramble alphabet that includes accented Latin and Cyrillic letters. The browser decodes it after the password check, and language buttons switch between the matching translated page (for example `posts/artem-had-a-surgery.html`, `-ru.html`, `-sp.html`).
+
 ## How scrambling works
 
 Password -> PBKDF2-SHA256 (150,000 iterations, separate salts for text and images) -> 32-byte key -> xorshift32 random stream.
 
-- Texts: every text node inside an element carrying `data-scramble` gets a keyed monoalphabetic substitution over `A-Z a-z 0-9`. Nested markup survives, so full post pages with paragraphs and links scramble and unscramble intact. Spacing and punctuation stay put. Covers post titles, month-year dates, previews, post bodies and Relevant links.
+- Texts: every text node inside an element carrying `data-scramble` gets a keyed monoalphabetic substitution over Latin letters, digits, accented Latin and Cyrillic letters. Nested markup survives, so full post pages with paragraphs and links scramble and unscramble intact. Spacing and punctuation stay put. Covers post titles, month-year dates, previews, post bodies and Relevant links in all three languages.
 - Pictures: 4x4 block permutation on the crunched PNG. `unlock.js` reverses it on a canvas.
 - `unlock.js` checks the password against a scrambled token in `<body data-check="...">` first.
 - The unlocked state is remembered per browser tab in `sessionStorage` (`temeria:password`), so clicking a post link keeps the new page unlocked without asking again. It is cleared by the Lock button and when the tab closes. No cookie is used because cookies are sent to the server with every request; this secret stays in the browser. Change `sessionStorage` to `localStorage` in `unlock.js` if it should survive closing the tab.

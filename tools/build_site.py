@@ -7,30 +7,38 @@ Sources (local only, gitignored under src/):
   src/img/**                original pictures referenced from posts
 
 Outputs (committed, deployed):
-  index.html                home page with previews
-  posts/<slug>.html         one page per post
+  index.html, index-ru.html, index-sp.html   home pages in EN / RU / SP
+  posts/<slug>.html, <slug>-ru.html, <slug>-sp.html   one page per post per language
   assets/img/*-scrambled.png  crunched, scrambled pictures
+
+Post text is translated at build time from English into Russian and Spanish using
+Google Translate's public endpoint. Translations are cached in src/translations.json
+so repeat builds do not call the service again for unchanged text.
 
 Per picture: downscale to fit 200x200, Floyd-Steinberg dither to 256 colors,
 upscale 4x nearest-neighbour, permute pixels in 4x4 blocks with a key derived
-from the password (PBKDF2-SHA256). Post titles, dates, text and links are
-substituted with a keyed A-Za-z0-9 cipher. unlock.js reverses both.
+from the password (PBKDF2-SHA256). Post titles, dates, text and links (English
+and translated) are substituted with a keyed cipher. unlock.js reverses both.
 
 Usage:
     SITE_PASSWORD='...' python3 tools/build_site.py [--no-push]
 
-After a successful build the generated files (index.html, posts/, assets/img/)
-are committed and pushed to origin/main unless --no-push is passed.
+After a successful build the generated files (index*.html, posts/, assets/img/)
+plus src/posts/ are committed and pushed to origin/main unless --no-push is passed.
 """
 
 import hashlib
 import html
+import json
 import os
 import re
 import subprocess
 import sys
 import tempfile
+import time
 import tomllib
+import urllib.parse
+import urllib.request
 from datetime import datetime
 from html.parser import HTMLParser
 from pathlib import Path
@@ -45,20 +53,61 @@ SRC_DIR = ROOT / "src"
 TEMPLATE = SRC_DIR / "templates" / "base.html"
 POSTS_DIR = SRC_DIR / "posts"
 IMG_SRC_DIR = SRC_DIR / "img"
-OUT_INDEX = ROOT / "index.html"
+TRANSLATION_CACHE = SRC_DIR / "translations.json"
 OUT_POSTS_DIR = ROOT / "posts"
 OUT_IMG_DIR = ROOT / "assets" / "img"
 
 ITERATIONS = 150_000
 SALT_TEXT = b"temeria:text:v1"
 SALT_IMAGE = b"temeria:image:v1"
-ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
+# Latin letters, digits, common accented Latin and Cyrillic letters. Must match
+# the ALPHABET constant in unlock.js byte for byte.
+ALPHABET = (
+    "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
+    "ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿ"
+    "АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюя"
+)
 CHECK_TEXT = "unlocked"
 BLOCK = 4
 FEED_LIMIT = 5
 RELEVANT_LIMIT = 4
 PREVIEW_CHARS = 100
+TRANSLATE_URL = "https://translate.googleapis.com/translate_a/single"
+TRANSLATE_LIMIT = 4500
 VOID_TAGS = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
+
+LANGUAGES = [
+    {"code": "en", "label": "EN", "html": "en", "suffix": "", "google": None},
+    {"code": "ru", "label": "RU", "html": "ru", "suffix": "-ru", "google": "ru"},
+    {"code": "sp", "label": "SP", "html": "es", "suffix": "-sp", "google": "es"},
+]
+
+UI_STRINGS = {
+    "skip": "Skip to content",
+    "meta": "Temeria, Artem and Meredith's website.",
+    "home": "Home",
+    "password": "Password",
+    "unlock": "Unlock",
+    "lock": "Lock",
+    "relevant": "Relevant",
+    "about_bar": "About this site",
+    "about": "Placeholder text about this site. Replace with a sentence or two about who we are and what we share here.",
+    "return_home": "Return home",
+    "welcome_heading": "Welcome!",
+    "welcome_message": "Placeholder welcome message. Here you will find our family updates, photographs and news from our life together.",
+    "latest": "Latest from our homepage",
+    "read_more": "Read more",
+    "back_home": "Back to home",
+    "placeholder_photo": "Placeholder photo",
+    "photo": "Photo",
+    "language": "Language",
+    "msg_empty": "Enter the password first.",
+    "msg_checking": "Checking...",
+    "msg_wrong": "Incorrect password.",
+    "msg_failed": "Could not unlock",
+    "msg_unlocked": "Unlocked.",
+    "msg_locked": "Locked.",
+}
 
 
 def derive_key(password: str, salt: bytes) -> bytes:
@@ -180,6 +229,95 @@ def scramble_html(html_text: str, password: str) -> str:
     return out
 
 
+def preview_from_html(body_html: str) -> str:
+    plain = re.sub(r"<[^>]+>", " ", body_html)
+    plain = re.sub(r"\s+", " ", html.unescape(plain)).strip()
+    excerpt = plain[:PREVIEW_CHARS].rstrip()
+    if len(plain) > PREVIEW_CHARS:
+        excerpt += "..."
+    return excerpt
+
+
+class Translator:
+    """Google Translate lookup with a local JSON cache keyed by text + target."""
+
+    def __init__(self) -> None:
+        self.cache: dict[str, str] = {}
+        if TRANSLATION_CACHE.exists():
+            try:
+                self.cache = json.loads(TRANSLATION_CACHE.read_text(encoding="utf-8"))
+            except json.JSONDecodeError:
+                self.cache = {}
+        self.dirty = False
+        self.calls = 0
+
+    @staticmethod
+    def _key(text: str, target: str) -> str:
+        return hashlib.sha256(f"{target}\0{text}".encode("utf-8")).hexdigest()
+
+    def _fetch(self, text: str, target: str) -> str:
+        query = urllib.parse.urlencode({"client": "gtx", "sl": "en", "tl": target, "dt": "t", "q": text})
+        request = urllib.request.Request(
+            f"{TRANSLATE_URL}?{query}",
+            headers={"User-Agent": "Mozilla/5.0 TemeriaBuild/1.0"},
+        )
+        last_error = None
+        for attempt in range(3):
+            try:
+                with urllib.request.urlopen(request, timeout=30) as response:
+                    data = json.loads(response.read().decode("utf-8"))
+                self.calls += 1
+                return "".join(segment[0] for segment in data[0] if segment and segment[0])
+            except Exception as err:  # network error, rate limit, bad JSON
+                last_error = err
+                if attempt < 2:
+                    time.sleep(1.5 * (attempt + 1))
+        raise RuntimeError(f"Google Translate failed for {target}: {last_error}")
+
+    def translate(self, text: str, target: str) -> str:
+        if not text or not text.strip():
+            return text
+        key = self._key(text, target)
+        if key in self.cache:
+            return self.cache[key]
+        if len(text) > TRANSLATE_LIMIT:
+            parts = [p for p in re.split(r"(?<=</p>|</h2>|</h3>|</li>|</blockquote>)\s*", text) if p]
+            pieces: list[str] = []
+            chunk = ""
+            for part in parts:
+                if chunk and len(chunk) + len(part) + 1 > TRANSLATE_LIMIT:
+                    pieces.append(self.translate(chunk, target))
+                    chunk = part
+                else:
+                    chunk = f"{chunk}\n{part}" if chunk else part
+            if chunk:
+                pieces.append(self.translate(chunk, target))
+            result = "\n".join(pieces)
+        else:
+            result = self._fetch(text, target)
+        self.cache[key] = result
+        self.dirty = True
+        return result
+
+    def save(self) -> None:
+        if self.dirty:
+            TRANSLATION_CACHE.parent.mkdir(parents=True, exist_ok=True)
+            TRANSLATION_CACHE.write_text(json.dumps(self.cache, ensure_ascii=False, indent=1), encoding="utf-8")
+            self.dirty = False
+
+
+def translate_batch(translator: Translator, items: list[str], target: str) -> list[str]:
+    """Translate a list of short strings with one request by wrapping each in <p>."""
+    if not items:
+        return []
+    wrapped = "\n".join(f"<p>{html.escape(item)}</p>" for item in items)
+    translated = translator.translate(wrapped, target)
+    parts = re.findall(r"<p>(.*?)</p>", translated, re.S)
+    if len(parts) == len(items):
+        return [html.unescape(re.sub(r"<[^>]+>", "", part)).strip() for part in parts]
+    return [translator.translate(item, target) for item in items]
+
+
 def crunch_image(src: Path, dst: Path, password: str) -> tuple[int, int]:
     key = derive_key(password, SALT_IMAGE)
     with tempfile.TemporaryDirectory() as tmpdir:
@@ -219,6 +357,8 @@ class SiteBuilder:
     def __init__(self, password: str) -> None:
         self.password = password
         self.images: dict[str, dict] = {}  # ref -> {out_name, width, height, src}
+        self.translator = Translator()
+        self.ui: dict[str, dict[str, str]] = {}
 
     def process_image_ref(self, ref: str) -> dict:
         ref = ref.strip().lstrip("./")
@@ -284,20 +424,13 @@ class SiteBuilder:
         body_html = markdown.markdown(body_md, extensions=["extra", "sane_lists"])
         body_html, first_image = self.convert_markdown_images(body_html)
 
-        # Home page preview is always the first 100 characters of the post body.
-        plain = re.sub(r"<[^>]+>", " ", body_html)
-        plain = re.sub(r"\s+", " ", html.unescape(plain)).strip()
-        excerpt = plain[:PREVIEW_CHARS].rstrip()
-        if len(plain) > PREVIEW_CHARS:
-            excerpt += "..."
-
         return {
             "path": path,
             "slug": slug,
             "title": title,
             "date_raw": date_raw,
             "display_date": display_date,
-            "excerpt": excerpt,
+            "excerpt": preview_from_html(body_html),
             "body_html": body_html,
             "first_image": first_image,
         }
@@ -316,9 +449,46 @@ class SiteBuilder:
             seen.add(post["slug"])
         return posts
 
-    @staticmethod
-    def render_teaser(post: dict, root: str) -> str:
-        href = f"{root}posts/{post['slug']}.html"
+    def ui_for(self, lang: dict) -> dict[str, str]:
+        code = lang["code"]
+        if code in self.ui:
+            return self.ui[code]
+        if lang["google"] is None:
+            ui = dict(UI_STRINGS)
+        else:
+            keys = list(UI_STRINGS.keys())
+            translated = translate_batch(self.translator, [UI_STRINGS[k] for k in keys], lang["google"])
+            ui = {
+                key: (value if value.strip() else UI_STRINGS[key])
+                for key, value in zip(keys, translated)
+            }
+        self.ui[code] = ui
+        return ui
+
+    def translated_posts(self, posts: list[dict], lang: dict) -> list[dict]:
+        if lang["google"] is None:
+            return [dict(post) for post in posts]
+        target = lang["google"]
+        items = [post["title"] for post in posts] + [post["display_date"] for post in posts]
+        translated = translate_batch(self.translator, items, target)
+        titles = translated[: len(posts)]
+        dates = translated[len(posts):]
+        views = []
+        for post, title, date in zip(posts, titles, dates):
+            body_html = self.translator.translate(post["body_html"], target)
+            views.append(
+                {
+                    **post,
+                    "title": title or post["title"],
+                    "display_date": date or post["display_date"],
+                    "body_html": body_html,
+                    "excerpt": preview_from_html(body_html),
+                }
+            )
+        return views
+
+    def render_teaser(self, post: dict, root: str, lang: dict, ui: dict[str, str]) -> str:
+        href = f"{root}posts/{post['slug']}{lang['suffix']}.html"
         if post["first_image"]:
             thumb = (
                 f'<img class="teaser-photo" src="{root}assets/img/{post["first_image"]["out_name"]}" '
@@ -326,28 +496,73 @@ class SiteBuilder:
                 f'data-scramble-block="4">'
             )
         else:
-            thumb = '<span class="teaser-photo" role="img" aria-label="Placeholder photo">Photo</span>'
+            thumb = (
+                f'<span class="teaser-photo" role="img" aria-label="{html.escape(ui["placeholder_photo"], quote=True)}">'
+                f'{html.escape(ui["photo"])}</span>'
+            )
         return (
             '<article class="post-teaser">\n'
             f'  <h2><a href="{href}" data-scramble>{html.escape(post["title"])}</a></h2>\n'
             f'  <p class="post-meta"><time data-scramble>{html.escape(post["display_date"])}</time></p>\n'
             f'  <a href="{href}" class="teaser-photo-link">{thumb}</a>\n'
             f'  <div class="excerpt" data-scramble>{html.escape(post["excerpt"])}</div>\n'
-            f'  <p class="read-more"><a href="{href}">Read more &raquo;</a></p>\n'
+            f'  <p class="read-more"><a href="{href}">{html.escape(ui["read_more"])} &raquo;</a></p>\n'
             '</article>'
         )
 
     @staticmethod
-    def render_relevant(posts: list[dict], root: str) -> str:
+    def render_relevant(posts: list[dict], root: str, lang: dict) -> str:
         items = []
         for post in posts[:RELEVANT_LIMIT]:
             items.append(
-                f'    <li><a href="{root}posts/{post["slug"]}.html" data-scramble>{html.escape(post["title"])}</a></li>'
+                f'    <li><a href="{root}posts/{post["slug"]}{lang["suffix"]}.html" data-scramble>'
+                f'{html.escape(post["title"])}</a></li>'
             )
         return "\n".join(items)
 
-    def render_page(self, template: str, root: str, content: str, relevant: str) -> str:
-        return template.replace("{{ROOT}}", root).replace("{{CONTENT}}", content).replace("{{RELEVANT}}", relevant)
+    @staticmethod
+    def render_lang_switch(kind: str, slug: str | None, root: str, current: dict, ui: dict[str, str]) -> str:
+        links = []
+        for lang in LANGUAGES:
+            if kind == "home":
+                href = f"{root}index{lang['suffix']}.html"
+            else:
+                href = f"{root}posts/{slug}{lang['suffix']}.html"
+            active = ' aria-current="page"' if lang["code"] == current["code"] else ""
+            links.append(f'  <a href="{href}"{active}>{lang["label"]}</a>')
+        return (
+            f'<div class="lang-switch" role="navigation" aria-label="{html.escape(ui["language"], quote=True)}">\n'
+            + "\n".join(links)
+            + "\n</div>"
+        )
+
+    def render_page(
+        self,
+        template: str,
+        root: str,
+        lang: dict,
+        ui: dict[str, str],
+        content: str,
+        relevant: str,
+        lang_switch: str,
+    ) -> str:
+        values = {
+            "{{ROOT}}": root,
+            "{{LANG}}": lang["html"],
+            "{{LANG_SUFFIX}}": lang["suffix"],
+            "{{CONTENT}}": content,
+            "{{RELEVANT}}": relevant,
+            "{{LANG_SWITCH}}": lang_switch,
+        }
+        for key, value in ui.items():
+            values["{{T_" + key.upper() + "}}"] = html.escape(value, quote=True)
+        out = template
+        for key, value in values.items():
+            out = out.replace(key, value)
+        leftover = re.search(r"\{\{[A-Z_]+\}\}", out)
+        if leftover:
+            raise ValueError(f"Unreplaced template placeholder: {leftover.group(0)}")
+        return out
 
     def build(self) -> None:
         if not TEMPLATE.exists():
@@ -357,44 +572,70 @@ class SiteBuilder:
         template = TEMPLATE.read_text(encoding="utf-8")
         posts = self.load_posts()
 
-        # Home page
-        feed = "\n\n".join(self.render_teaser(post, "") for post in posts[:FEED_LIMIT])
-        home_content = (
-            '<h1>Welcome!</h1>\n'
-            '<!-- PLACEHOLDER COPY -->\n'
-            '<p class="welcome-message">Placeholder welcome message. Here you will find our family updates, '
-            'photographs and news from our life together.</p>\n'
-            '<hr>\n'
-            '<h2 class="column-heading">Latest from our homepage</h2>\n\n'
-            f'{feed}'
-        )
-        home_html = self.render_page(template, "", home_content, self.render_relevant(posts, ""))
-        OUT_INDEX.write_text(scramble_html(home_html, self.password), encoding="utf-8")
-        print(f"wrote  index.html ({len(posts)} posts in feed)")
-
-        # Post pages
         OUT_POSTS_DIR.mkdir(parents=True, exist_ok=True)
-        written = set()
-        for post in posts:
-            content = (
-                '<article class="post-full">\n'
-                f'  <h1 data-scramble>{html.escape(post["title"])}</h1>\n'
-                f'  <p class="post-meta"><time data-scramble>{html.escape(post["display_date"])}</time></p>\n'
-                f'  <div class="post-full-body" data-scramble>\n{post["body_html"].replace("{{ROOT}}", "../")}\n  </div>\n'
-                '  <p class="read-more"><a href="../index.html">&laquo; Back to home</a></p>\n'
-                '</article>'
+        written_posts = set()
+        for lang in LANGUAGES:
+            ui = self.ui_for(lang)
+            views = self.translated_posts(posts, lang)
+
+            feed = "\n\n".join(self.render_teaser(post, "", lang, ui) for post in views[:FEED_LIMIT])
+            home_content = (
+                f'<h1>{html.escape(ui["welcome_heading"])}</h1>\n'
+                '<!-- PLACEHOLDER COPY -->\n'
+                f'<p class="welcome-message">{html.escape(ui["welcome_message"])}</p>\n'
+                '<hr>\n'
+                f'<h2 class="column-heading">{html.escape(ui["latest"])}</h2>\n\n'
+                f'{feed}'
             )
-            others = [p for p in posts if p["slug"] != post["slug"]]
-            page_html = self.render_page(template, "../", content, self.render_relevant(others, "../"))
-            out_path = OUT_POSTS_DIR / f"{post['slug']}.html"
-            out_path.write_text(scramble_html(page_html, self.password), encoding="utf-8")
-            written.add(out_path.name)
-            print(f"wrote  posts/{out_path.name}")
+            home_html = self.render_page(
+                template,
+                "",
+                lang,
+                ui,
+                home_content,
+                self.render_relevant(views, "", lang),
+                self.render_lang_switch("home", None, "", lang, ui),
+            )
+            home_path = ROOT / f"index{lang['suffix']}.html"
+            home_path.write_text(scramble_html(home_html, self.password), encoding="utf-8")
+            print(f"wrote  {home_path.name} ({len(views)} posts in feed)")
+
+            for post in views:
+                content = (
+                    '<article class="post-full">\n'
+                    f'  <h1 data-scramble>{html.escape(post["title"])}</h1>\n'
+                    f'  <p class="post-meta"><time data-scramble>{html.escape(post["display_date"])}</time></p>\n'
+                    f'  <div class="post-full-body" data-scramble>\n'
+                    f'{post["body_html"].replace("{{ROOT}}", "../")}\n  </div>\n'
+                    f'  <p class="read-more"><a href="../index{lang["suffix"]}.html">&laquo; '
+                    f'{html.escape(ui["back_home"])}</a></p>\n'
+                    '</article>'
+                )
+                others = [p for p in views if p["slug"] != post["slug"]]
+                page_html = self.render_page(
+                    template,
+                    "../",
+                    lang,
+                    ui,
+                    content,
+                    self.render_relevant(others, "../", lang),
+                    self.render_lang_switch("post", post["slug"], "../", lang, ui),
+                )
+                out_path = OUT_POSTS_DIR / f"{post['slug']}{lang['suffix']}.html"
+                out_path.write_text(scramble_html(page_html, self.password), encoding="utf-8")
+                written_posts.add(out_path.name)
+                print(f"wrote  posts/{out_path.name}")
 
         for old in OUT_POSTS_DIR.glob("*.html"):
-            if old.name not in written:
+            if old.name not in written_posts:
                 old.unlink()
                 print(f"removed stale posts/{old.name}")
+
+        self.translator.save()
+        if self.translator.calls:
+            print(f"translated {self.translator.calls} text(s) with Google Translate")
+        else:
+            print("translations loaded from cache")
 
 
 def load_env_file() -> None:

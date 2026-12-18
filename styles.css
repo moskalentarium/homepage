@@ -165,6 +165,37 @@ p {
   font-style: italic;
 }
 
+/* ---------- Language switcher (directly above Relevant) ---------- */
+
+.lang-switch {
+  display: flex;
+  gap: 6px;
+  margin: 0 0 10px;
+}
+
+.lang-switch a,
+.lang-switch a:visited {
+  flex: 1 1 0;
+  padding: 3px 0;
+  border: 1px solid var(--black);
+  color: var(--black);
+  font-size: 14px;
+  font-weight: bold;
+  line-height: 1.4;
+  text-align: center;
+  text-decoration: none;
+}
+
+.lang-switch a:hover {
+  background: var(--black);
+  color: var(--white);
+}
+
+.lang-switch a[aria-current="page"] {
+  background: var(--black);
+  color: var(--white);
+}
+
 /* ---------- Two-column layout: main + Relevant ---------- */
 
 .column-layout {

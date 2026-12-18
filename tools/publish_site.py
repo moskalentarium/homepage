@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SITE_PATHS = ["index.html", "posts", "assets/img", "src/posts"]
+SITE_PATHS = ["index.html", "index-ru.html", "index-sp.html", "posts", "assets/img", "src/posts"]
 
 
 def _git(*args: str) -> subprocess.CompletedProcess:

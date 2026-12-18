@@ -4,7 +4,7 @@
 const PBKDF2_ITERATIONS = 150000;
 const SALT_TEXT = "temeria:text:v1";
 const SALT_IMAGE = "temeria:image:v1";
-const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789ÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞßàáâãäåæçèéêëìíîïðñòóôõöøùúûüýþÿАБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюя";
 const CHECK_TEXT = "unlocked";
 const BLOCK = 4;
 const STORAGE_KEY = "temeria:password";
@@ -177,6 +177,10 @@ async function main() {
   const originalImg = new Map(imgEls.map((el) => [el, el.getAttribute("src")]));
   let unlocked = false;
 
+  // Localized interface strings come from data-* attributes on <body>.
+  const bodyData = document.body.dataset;
+  const label = (key, fallback) => bodyData[key] || fallback;
+
   // Remember the unlocked state for this tab so navigating to a post page does
   // not ask for the password again. sessionStorage stays on this browser tab
   // and is cleared when the tab closes or the user presses Lock.
@@ -209,13 +213,13 @@ async function main() {
     for (const el of imgEls) el.setAttribute("src", originalImg.get(el));
     unlocked = false;
     forget();
-    button.textContent = "Unlock";
-    status.textContent = "Locked.";
+    button.textContent = label("unlockLabel", "Unlock");
+    status.textContent = label("msgLocked", "Locked.");
   }
 
   async function unlockWith(password, silent) {
     button.disabled = true;
-    if (!silent) status.textContent = "Checking...";
+    if (!silent) status.textContent = label("msgChecking", "Checking...");
     try {
       const textKey = await deriveKey(password, SALT_TEXT);
       const map = buildDecodeMap(textKey);
@@ -223,7 +227,7 @@ async function main() {
         if (silent) {
           forget();
         } else {
-          status.textContent = "Incorrect password.";
+          status.textContent = label("msgWrong", "Incorrect password.");
         }
         return false;
       }
@@ -233,8 +237,8 @@ async function main() {
       await Promise.all(imgEls.map((el) => unscrambleImage(el, password)));
       unlocked = true;
       input.value = "";
-      button.textContent = "Lock";
-      status.textContent = "Unlocked.";
+      button.textContent = label("lockLabel", "Lock");
+      status.textContent = label("msgUnlocked", "Unlocked.");
       remember(password);
       return true;
     } catch (err) {
@@ -242,7 +246,7 @@ async function main() {
       if (silent) {
         forget();
       } else {
-        status.textContent = "Could not unlock: " + err.message;
+        status.textContent = label("msgFailed", "Could not unlock") + ": " + err.message;
       }
       return false;
     } finally {
@@ -258,7 +262,7 @@ async function main() {
     }
     const password = input.value;
     if (!password) {
-      status.textContent = "Enter the password first.";
+      status.textContent = label("msgEmpty", "Enter the password first.");
       return;
     }
     await unlockWith(password, false);
