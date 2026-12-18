@@ -33,4 +33,6 @@ fi
 if grep -q "git    pushed to origin/main" "$log"; then
   commit_msg="$(grep 'git    committed:' "$log" | tail -n 1 | sed 's/^git    committed: //')"
   notify "Temeria updated" "${commit_msg:-Changes pushed to GitHub.}"
+elif grep -q "git    nothing new to publish" "$log"; then
+  notify "Temeria is up to date" "Nothing new to publish."
 fi
