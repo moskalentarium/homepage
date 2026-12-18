@@ -61,7 +61,7 @@ for file in "$INPUT_DIR"/*.{jpg,jpeg,png,webp,gif,tif,tiff,avif,bmp}; do
     -resize '200x200>' \
     -dither FloydSteinberg \
     -colors 256 \
-    -sample '400%' \
+    -sample '100%' \
     -dither None \
     "PNG8:$output"; then
     ((processed+=1))
