@@ -3,213 +3,108 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Spevandy · Our Family Homepage</title>
-  <meta name="description" content="Our family homepage: updates, photographs and news from our life together.">
+  <title>Spevandy</title>
+  <meta name="description" content="Our personal homepage on the electronic frontier.">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <a class="skip-link" href="#main">Skip to content</a>
+  <a class="skip-link" href="#content">Skip to content</a>
 
-  <div class="page">
-    <header class="masthead" id="top">
-      <div class="masthead-inner">
-        <div class="logo-frame">
-          <img src="favicon.svg" alt="" width="52" height="52">
-        </div>
-        <div>
-          <h1>Spevandy</h1>
-          <p class="tagline">Our personal homepage on the electronic frontier</p>
-        </div>
-      </div>
-      <nav class="topnav" aria-label="Primary">
-        <a href="#top" aria-current="page">Home</a>
-        <a href="#updates">Updates</a>
-        <a href="#gallery">Gallery</a>
-        <a href="#about">About</a>
-        <a href="#contact">Contact</a>
-      </nav>
+  <div class="site-shell">
+    <header class="site-header">
+      <a class="masthead-link" href="#content" aria-label="Spevandy — home">
+        <!-- PLACEHOLDER: replace with a real header image or site name -->
+        <span class="site-logo-placeholder" role="img" aria-label="Header placeholder">Header Placeholder</span>
+      </a>
+      <div class="site-subtitle">Our personal homepage on the electronic frontier</div>
     </header>
 
-    <div class="layout">
-      <aside class="sidebar sidebar-left" aria-label="Site navigation">
-        <section class="box">
-          <h2 class="box-title">Navigation</h2>
-          <ul class="box-list">
-            <li><a href="#top">Home</a></li>
-            <li><a href="#updates">Updates</a></li>
-            <li><a href="#gallery">Gallery</a></li>
-            <li><a href="#about">About</a></li>
-            <li><a href="#contact">Contact</a></li>
+    <div class="column-layout">
+      <aside class="left-column" aria-label="Navigation">
+        <div class="section-bar">NAVIGATION</div>
+        <nav aria-label="Main navigation">
+          <ul class="menu menu-level-1">
+            <li><a href="#content">Home</a></li>
+            <!-- PLACEHOLDERS: point these at real pages when they exist -->
+            <li><a href="#content">Placeholder Page One</a></li>
+            <li><a href="#content">Placeholder Page Two</a></li>
+            <li><a href="#content">Placeholder Page Three</a></li>
           </ul>
-        </section>
-
-        <section class="box box-plain">
-          <h2 class="box-title">About this site</h2>
-          <!-- PLACEHOLDER COPY -->
-          <p>A small homepage where we share family news, photographs and occasional updates over the internet.</p>
-        </section>
-
-        <section class="box box-warm">
-          <h2 class="box-title">Contact</h2>
-          <p>Write to us any time.</p>
-          <!-- PLACEHOLDER: replace with the email address you want public -->
-          <p><a href="mailto:hello@example.com">Email us</a></p>
-        </section>
+        </nav>
+        <div class="sidebar-spacer"></div>
+        <div class="section-bar">ABOUT THIS SITE</div>
+        <!-- PLACEHOLDER COPY -->
+        <p class="sidebar-small">Placeholder text about this site. Replace with a sentence or two about who we are and what we share here.</p>
       </aside>
 
-      <main class="main" id="main">
-        <section class="intro" id="home" aria-labelledby="welcome-title">
-          <h2 class="page-title" id="welcome-title">Welcome!</h2>
-          <!-- PLACEHOLDER COPY -->
-          <p>Welcome to our little corner of the World Wide Web. Here you can find our family updates, photographs and news from our life together.</p>
-        </section>
+      <main id="content" class="main-column">
+        <h1>Welcome!</h1>
+        <!-- PLACEHOLDER COPY -->
+        <p class="welcome-message">Placeholder welcome message. Here you will find our family updates, photographs and news from our life together.</p>
+        <hr>
+        <h2 class="column-heading">Latest from our homepage</h2>
 
-        <p class="band">Newest first. Older entries move to the archive once the page fills up.</p>
+        <!-- PLACEHOLDER COPY: one <article class="post-teaser"> per post, newest at top -->
+        <article class="post-teaser">
+          <h2><a href="#content">The first post title goes here</a></h2>
+          <p class="post-meta"><time>Draft 01</time></p>
+          <a href="#content" class="teaser-photo-link">
+            <span class="teaser-photo" role="img" aria-label="Placeholder photo">Photo</span>
+          </a>
+          <div class="excerpt">Replace this excerpt with a short preview of the post. Two or three sentences that make someone want to click through and read the rest.</div>
+          <p class="read-more"><a href="#content">Read more &raquo;</a></p>
+        </article>
 
-        <section id="updates" aria-labelledby="updates-title">
-          <h2 class="section-title" id="updates-title">Updates</h2>
+        <article class="post-teaser">
+          <h2><a href="#content">A second post title goes here</a></h2>
+          <p class="post-meta"><time>Draft 02</time></p>
+          <a href="#content" class="teaser-photo-link">
+            <span class="teaser-photo" role="img" aria-label="Placeholder photo">Photo</span>
+          </a>
+          <div class="excerpt">Previews can be left empty when a photo says enough. When there is text, it wraps beside the photo.</div>
+          <p class="read-more"><a href="#content">Read more &raquo;</a></p>
+        </article>
 
-          <!-- PLACEHOLDER COPY: one <article class="post"> per entry, newest at top -->
-          <article class="post" id="update-01">
-            <div class="post-thumb">
-              <div class="ph" role="img" aria-label="Placeholder photo" data-label="Photo"></div>
-            </div>
-            <div class="post-body">
-              <h3><a href="#update-01">The first update goes here</a></h3>
-              <p class="post-date">Draft 01</p>
-              <p>Replace this with the story of the day. A few sentences for the front page, and the full entry behind the link.</p>
-              <p class="more"><a href="#update-01">Read more &raquo;</a></p>
-            </div>
-          </article>
+        <article class="post-teaser">
+          <h2><a href="#content">And a third post title</a></h2>
+          <p class="post-meta"><time>Draft 03</time></p>
+          <a href="#content" class="teaser-photo-link">
+            <span class="teaser-photo" role="img" aria-label="Placeholder photo">Photo</span>
+          </a>
+          <div class="excerpt">Longer excerpts run to a few lines and push the Read more link down. The photo stays at the top left of the entry.</div>
+          <p class="read-more"><a href="#content">Read more &raquo;</a></p>
+        </article>
 
-          <article class="post" id="update-02">
-            <div class="post-thumb">
-              <div class="ph" role="img" aria-label="Placeholder photo" data-label="Photo"></div>
-            </div>
-            <div class="post-body">
-              <h3><a href="#update-02">A second update goes here</a></h3>
-              <p class="post-date">Draft 02</p>
-              <p>Entries can be short. One photo and a sentence about it is plenty when that is what the day gave us.</p>
-              <p class="more"><a href="#update-02">Read more &raquo;</a></p>
-            </div>
-          </article>
-
-          <article class="post" id="update-03">
-            <div class="post-thumb">
-              <div class="ph" role="img" aria-label="Placeholder photo" data-label="Photo"></div>
-            </div>
-            <div class="post-body">
-              <h3><a href="#update-03">And a third one</a></h3>
-              <p class="post-date">Draft 03</p>
-              <p>Longer stories can run to several paragraphs. Text stays at a comfortable line length on wide screens.</p>
-              <p class="more"><a href="#update-03">Read more &raquo;</a></p>
-            </div>
-          </article>
-        </section>
-
-        <section id="gallery" aria-labelledby="gallery-title">
-          <h2 class="section-title" id="gallery-title">Gallery</h2>
-          <p class="section-note">Moments that do not need a whole entry. Select a photo to see it larger.</p>
-
-          <!-- PLACEHOLDER MEDIA: each tile holds either .ph or <img src="assets/img/..."> -->
-          <ul class="gallery" aria-label="Photo gallery">
-            <li>
-              <button class="tile" type="button" aria-label="Open photo 1">
-                <span class="ph" role="img" aria-label="Placeholder photo" data-label="Photo 1"></span>
-              </button>
-            </li>
-            <li>
-              <button class="tile" type="button" aria-label="Open photo 2">
-                <span class="ph" role="img" aria-label="Placeholder photo" data-label="Photo 2"></span>
-              </button>
-            </li>
-            <li>
-              <button class="tile" type="button" aria-label="Open photo 3">
-                <span class="ph" role="img" aria-label="Placeholder photo" data-label="Photo 3"></span>
-              </button>
-            </li>
-            <li>
-              <button class="tile" type="button" aria-label="Open photo 4">
-                <span class="ph" role="img" aria-label="Placeholder photo" data-label="Photo 4"></span>
-              </button>
-            </li>
-            <li>
-              <button class="tile" type="button" aria-label="Open photo 5">
-                <span class="ph" role="img" aria-label="Placeholder photo" data-label="Photo 5"></span>
-              </button>
-            </li>
-            <li>
-              <button class="tile" type="button" aria-label="Open photo 6">
-                <span class="ph" role="img" aria-label="Placeholder photo" data-label="Photo 6"></span>
-              </button>
-            </li>
-            <li>
-              <button class="tile" type="button" aria-label="Open photo 7">
-                <span class="ph" role="img" aria-label="Placeholder photo" data-label="Photo 7"></span>
-              </button>
-            </li>
-            <li>
-              <button class="tile" type="button" aria-label="Open photo 8">
-                <span class="ph" role="img" aria-label="Placeholder photo" data-label="Photo 8"></span>
-              </button>
-            </li>
-          </ul>
-        </section>
-
-        <section id="about" aria-labelledby="about-title">
-          <h2 class="section-title" id="about-title">About us</h2>
-          <!-- PLACEHOLDER COPY: names and details come later -->
-          <p>Replace this with a short introduction: who is in the picture, what life looks like right now, and why this page exists.</p>
-          <p>A second paragraph can cover the rest, or hold a few quick facts. Names and photos will be added together with your plan for pictures and names.</p>
-        </section>
-
-        <section id="contact" aria-labelledby="contact-title">
-          <h2 class="section-title" id="contact-title">Contact</h2>
-          <!-- PLACEHOLDER COPY -->
-          <p>If something here made you smile, write to us. We love hearing from people we know.</p>
-          <!-- PLACEHOLDER: replace with the email address you want public -->
-          <p><a href="mailto:hello@example.com">Email us</a></p>
-        </section>
+        <article class="post-teaser">
+          <h2><a href="#content">A fourth post title</a></h2>
+          <p class="post-meta"><time>Draft 04</time></p>
+          <a href="#content" class="teaser-photo-link">
+            <span class="teaser-photo" role="img" aria-label="Placeholder photo">Photo</span>
+          </a>
+          <div class="excerpt">Copy this article block to add another preview to the feed.</div>
+          <p class="read-more"><a href="#content">Read more &raquo;</a></p>
+        </article>
       </main>
 
-      <aside class="sidebar sidebar-right" aria-label="Recent updates and guest book">
-        <section class="box">
-          <h2 class="box-title">What's New?</h2>
-          <ul class="box-list">
-            <li><a href="#update-01">The first update goes here</a></li>
-            <li><a href="#update-02">A second update goes here</a></li>
-            <li><a href="#update-03">And a third one</a></li>
+      <aside class="right-column" aria-label="Relevant links">
+        <div class="sidebar-panel">
+          <div class="section-bar">RELEVANT</div>
+          <!-- PLACEHOLDER: links relevant to the page being viewed -->
+          <ul class="recent-posts">
+            <li><a href="#content">The first post title goes here</a></li>
+            <li><a href="#content">A second post title goes here</a></li>
+            <li><a href="#content">And a third post title</a></li>
+            <li><a href="#content">A fourth post title</a></li>
           </ul>
-        </section>
-
-        <section class="box box-warm">
-          <h2 class="box-title">Guest Book</h2>
-          <!-- PLACEHOLDER COPY -->
-          <p>Thanks for visiting our homepage!</p>
-          <p>You found us on the Internet!</p>
-        </section>
+        </div>
       </aside>
     </div>
 
     <footer class="site-footer">
-      <span><strong>Spevandy</strong> &middot; Our family journal</span>
-      <nav aria-label="Footer">
-        <a href="#top">Home</a>
-        <a href="#updates">Updates</a>
-        <a href="#gallery">Gallery</a>
-        <a href="#about">About</a>
-        <a href="#contact">Contact</a>
-      </nav>
-      <span>spevandy.info</span>
+      <hr>
+      <p>Spevandy &middot; This is the bottom of the page :) &middot; <a href="#content">Return home</a></p>
     </footer>
   </div>
-
-  <dialog class="lightbox" id="lightbox" aria-label="Photo viewer">
-    <button class="lightbox-close" type="button">Close</button>
-    <div class="lightbox-media" id="lightbox-media"></div>
-  </dialog>
-
-  <script src="main.js"></script>
 </body>
 </html>

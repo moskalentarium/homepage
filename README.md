@@ -1,44 +1,38 @@
 # spevandy.info
 
-Personal family homepage. Plain HTML, CSS and a little JavaScript. No build step, no framework, no trackers.
+Personal family homepage. Plain HTML and CSS. No build step, no framework, no trackers, no JavaScript.
+
+The layout is built from `OandJ-Example.html`, kept in the repo as the structural reference. Class names follow that file: `.site-shell`, `.site-header`, `.column-layout`, `.left-column`, `.main-column`, `.right-column`, `.post-teaser`, `.section-bar`, `.sidebar-panel`.
 
 ## Files
 
-- `index.html` — the whole single page: masthead, sidebar boxes, update feed, gallery, about, contact.
-- `styles.css` — all styling. Design tokens live in `:root` at the top.
-- `main.js` — gallery lightbox only.
-- `favicon.svg` — small monogram icon, also used as the masthead badge.
+- `index.html` — placeholder header, left navigation, main column of post previews, Relevant box on the right, footer.
+- `styles.css` — all styling. Times New Roman throughout, black and white only. Tokens in `:root` at the top.
+- `OandJ-Example.html` — the reference markup this page is based on. Do not edit.
+- `favicon.svg` — small monogram icon.
 - `CNAME` — tells GitHub Pages to serve the site at spevandy.info. Do not delete.
 - `.nojekyll` — tells GitHub Pages to serve files as-is, skipping Jekyll.
 
-## Layout and look
-
-Classic personal-homepage layout: masthead with site name, teal gradient navigation bar, three columns (Navigation box on the left, update feed in the center, "What's New?" and Guest Book boxes on the right), and a teal footer. White page on a light gray background, 13px Tahoma/Arial, standard blue underlined links, boxed sidebar panels.
-
 ## Placeholders
 
-Copy and media are placeholders and marked in `index.html` with `PLACEHOLDER` comments.
-Search for `PLACEHOLDER` to find every spot that needs real content.
+Copy, navigation links, post previews and photos are placeholders, marked in `index.html` with `PLACEHOLDER` comments. Search for `PLACEHOLDER` to find every open spot.
 
-Replacing a placeholder photo: swap the `<div class="ph" ...></div>` or `<span class="ph" ...></span>` for an `<img>`:
+Post preview photos are `<span class="teaser-photo">Photo</span>` blocks. To use a real photo, replace the span with an image:
 
 ```html
-<img src="assets/img/photo-name.jpg" alt="What is in the picture" loading="lazy">
+<img class="teaser-photo" src="assets/img/photo-name.jpg" alt="What is in the picture" loading="lazy">
 ```
 
-Update thumbnails look best square (132px box, 264px source minimum). Gallery tiles are 4:3.
-Convert photos to WebP and size them around 1600px wide before committing (see `assets/img/README.md`).
+Photos work best square, around 600px per side. Convert to WebP and size them around 1600px wide before committing (see `assets/img/README.md`).
 
-## Adding an update
+## Adding a post preview
 
-Copy one `<article class="post">` block in the Updates section of `index.html`. Give it the next id (`update-04`), then edit:
+Copy one `<article class="post-teaser">` block in the main column, newest at the top, and edit:
 
-1. The thumbnail in `.post-thumb`.
-2. The `<h3>` title and the `.post-date` line.
-3. The excerpt paragraph.
-4. Add the same title and link (`#update-04`) to the "What's New?" box in the right sidebar.
-
-Keep the newest entry at the top. The "Read more" link points at the entry's own id for now. When entries grow past about five, move older ones into an `updates/` folder as their own pages and link the title and "Read more" to those files.
+1. The `<h2><a href="...">` title and link.
+2. The `.post-meta` date, e.g. `<time datetime="2026-12-18">18 December 2026</time>`.
+3. The photo and the `.excerpt` paragraph.
+4. Add the same title and link to the Relevant box on the right.
 
 ## Local preview
 
