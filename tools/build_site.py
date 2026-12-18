@@ -17,7 +17,10 @@ from the password (PBKDF2-SHA256). Post titles, dates, text and links are
 substituted with a keyed A-Za-z0-9 cipher. unlock.js reverses both.
 
 Usage:
-    SITE_PASSWORD='...' python3 tools/build_site.py
+    SITE_PASSWORD='...' python3 tools/build_site.py [--no-push]
+
+After a successful build the generated files (index.html, posts/, assets/img/)
+are committed and pushed to origin/main unless --no-push is passed.
 """
 
 import hashlib
@@ -34,6 +37,8 @@ from pathlib import Path
 
 import markdown
 from PIL import Image
+
+from publish_site import publish_site
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC_DIR = ROOT / "src"
@@ -410,12 +415,16 @@ def load_env_file() -> None:
 
 def main() -> int:
     load_env_file()
-    password = os.environ.get("SITE_PASSWORD") or (sys.argv[1] if len(sys.argv) > 1 else "")
+    args = [arg for arg in sys.argv[1:] if not arg.startswith("--")]
+    no_push = "--no-push" in sys.argv[1:]
+    password = os.environ.get("SITE_PASSWORD") or (args[0] if args else "")
     if not password:
         print("Error: set SITE_PASSWORD in .env or the environment before building.", file=sys.stderr)
         return 2
     builder = SiteBuilder(password)
     builder.build()
+    if not no_push and not publish_site():
+        return 1
     return 0
 
 

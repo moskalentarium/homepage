@@ -10,9 +10,10 @@ The layout is built from `OandJ-Example.html`: header, horizontal navigation bar
 - `posts/<slug>.html` — generated full post pages. Do not edit by hand.
 - `styles.css` — all styling.
 - `unlock.js` — password gate: unscrambles post texts and pictures with WebCrypto.
-- `tools/build_site.py` — build script: renders Markdown posts, crunches pictures, scrambles everything, writes `index.html`, `posts/*.html`, `assets/img/*-scrambled.png`.
+- `tools/build_site.py` — build script: renders Markdown posts, crunches pictures, scrambles everything, writes `index.html`, `posts/*.html`, `assets/img/*-scrambled.png`, then commits and pushes them.
+- `tools/publish_site.py` — stages the generated site files, commits and pushes to origin/main.
 - `tools/fetch_immich.py` — pulls photos from an Immich album into `src/img/`.
-- `tools/sync_site.py` — one-command flow: fetch new Immich photos, create draft posts for new photos, rebuild the site.
+- `tools/sync_site.py` — one-command flow: fetch new Immich photos, create draft posts for new photos, rebuild the site, commit and push.
 - `tools/sync_and_build.sh` — shell wrapper for `tools/sync_site.py`, accepts the same flags.
 - `tools/UltraCrunchatize_800percent.sh` — the example image pipeline this build follows.
 - `requirements.txt` — Python packages for the build (`markdown`, `Pillow`), plus system `magick` (ImageMagick).
@@ -61,7 +62,7 @@ Put photos in `src/img/` (original file) and reference them by filename. The bui
 
     python3 tools/build_site.py
 
-Uses `SITE_PASSWORD` from `.env` (or `SITE_PASSWORD=... python3 tools/build_site.py`). Rewrites `index.html`, `posts/*.html` and referenced `assets/img/*-scrambled.png`. Commit those outputs, not `src/` or `.env`.
+Uses `SITE_PASSWORD` from `.env` (or `SITE_PASSWORD=... python3 tools/build_site.py`). Rewrites `index.html`, `posts/*.html` and referenced `assets/img/*-scrambled.png`, then commits those generated files to git and pushes to `origin/main` automatically. Pass `--no-push` to build locally without committing or pushing. Commit edits to scripts and docs yourself; `src/` and `.env` stay out of git.
 
 ## Fetching from Immich
 
@@ -80,7 +81,9 @@ Add photos to the Website album in Immich, then run:
 
     bash tools/sync_and_build.sh
 
-or `python3 tools/sync_site.py` directly. It fetches new photos from the album into `src/img/`, creates a draft Markdown post in `src/posts/` for each new photo (named `YYYY-MM-<original name>.md`, dated by the photo's month-year, with `![Photo](immich-...)` already inside), and rebuilds the scrambled site. Edit the draft's title and body afterwards, then run `python3 tools/build_site.py` again. `--no-drafts` fetches and rebuilds without creating drafts; `--force` re-downloads everything in the album first.
+or `python3 tools/sync_site.py` directly. It fetches new photos from the album into `src/img/`, creates a draft Markdown post in `src/posts/` for each new photo (named `YYYY-MM-<original name>.md`, dated by the photo's month-year, with `![Photo](immich-...)` already inside), rebuilds the scrambled site, and commits and pushes the generated site files. Edit the draft's title and body afterwards, then run `bash tools/sync_and_build.sh` again to rebuild and publish. `--no-drafts` fetches and rebuilds without creating drafts; `--force` re-downloads everything in the album first; `--no-push` builds locally without committing or pushing.
+
+Writing workflow in short: edit or add a post in `src/posts/` (Obsidian works), save, run `bash tools/sync_and_build.sh` (or `python3 tools/build_site.py`). Date, filename, preview, images, scrambling, build, commit and push are handled for you. Prose remains the one manual part.
 
 ## How scrambling works
 

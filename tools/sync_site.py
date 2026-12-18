@@ -9,11 +9,12 @@ Steps:
   3. Rebuild the scrambled site (index.html, posts/*.html, assets/img).
 
 Then edit the draft's title and story in src/posts/ and run
-`python3 tools/build_site.py` again.
+`python3 tools/build_site.py` or `bash tools/sync_and_build.sh` again.
 
 Flags:
   --no-drafts  only fetch new photos and rebuild, do not create draft posts
   --force      re-download all photos in the album before rebuilding
+  --no-push    rebuild locally only, do not git commit and push
 """
 
 import json
@@ -116,6 +117,8 @@ def main() -> int:
         print("Error: set SITE_PASSWORD in .env or the environment before building.", file=sys.stderr)
         return 2
     build_site.SiteBuilder(password).build()
+    if "--no-push" not in args and not build_site.publish_site():
+        return 1
     return 0
 
 
