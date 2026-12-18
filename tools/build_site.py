@@ -74,6 +74,9 @@ RELEVANT_LIMIT = 4
 PREVIEW_CHARS = 100
 TRANSLATE_URL = "https://translate.googleapis.com/translate_a/single"
 TRANSLATE_LIMIT = 4500
+IMAGE_MAX = 200
+IMAGE_COLORS = 256
+IMAGE_DITHER = "FloydSteinberg"
 VOID_TAGS = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
 
 LANGUAGES = [
@@ -250,12 +253,13 @@ class Translator:
                 self.cache = {}
         self.dirty = False
         self.calls = 0
+        self.offline = False
 
     @staticmethod
     def _key(text: str, target: str) -> str:
         return hashlib.sha256(f"{target}\0{text}".encode("utf-8")).hexdigest()
 
-    def _fetch(self, text: str, target: str) -> str:
+    def _fetch(self, text: str, target: str) -> str | None:
         query = urllib.parse.urlencode({"client": "gtx", "sl": "en", "tl": target, "dt": "t", "q": text})
         request = urllib.request.Request(
             f"{TRANSLATE_URL}?{query}",
@@ -272,7 +276,12 @@ class Translator:
                 last_error = err
                 if attempt < 2:
                     time.sleep(1.5 * (attempt + 1))
-        raise RuntimeError(f"Google Translate failed for {target}: {last_error}")
+        print(
+            f"warning: Google Translate failed for {target} ({last_error}); "
+            "keeping the original English text for this run. It will retry on the next build.",
+            file=sys.stderr,
+        )
+        return None
 
     def translate(self, text: str, target: str) -> str:
         if not text or not text.strip():
@@ -280,6 +289,8 @@ class Translator:
         key = self._key(text, target)
         if key in self.cache:
             return self.cache[key]
+        if self.offline:
+            return text
         if len(text) > TRANSLATE_LIMIT:
             parts = [p for p in re.split(r"(?<=</p>|</h2>|</h3>|</li>|</blockquote>)\s*", text) if p]
             pieces: list[str] = []
@@ -295,6 +306,9 @@ class Translator:
             result = "\n".join(pieces)
         else:
             result = self._fetch(text, target)
+            if result is None:
+                self.offline = True
+                return text
         self.cache[key] = result
         self.dirty = True
         return result
@@ -318,7 +332,14 @@ def translate_batch(translator: Translator, items: list[str], target: str) -> li
     return [translator.translate(item, target) for item in items]
 
 
-def crunch_image(src: Path, dst: Path, password: str) -> tuple[int, int]:
+def crunch_image(
+    src: Path,
+    dst: Path,
+    password: str,
+    image_max: int = IMAGE_MAX,
+    image_colors: int = IMAGE_COLORS,
+    image_dither: str = IMAGE_DITHER,
+) -> tuple[int, int]:
     key = derive_key(password, SALT_IMAGE)
     with tempfile.TemporaryDirectory() as tmpdir:
         tmp = Path(tmpdir) / "native.png"
@@ -326,9 +347,9 @@ def crunch_image(src: Path, dst: Path, password: str) -> tuple[int, int]:
             "magick",
             f"{src}[0]",
             "-auto-orient",
-            "-resize", "200x200>",
-            "-dither", "FloydSteinberg",
-            "-colors", "256",
+            "-resize", f"{image_max}x{image_max}>",
+            "-dither", image_dither,
+            "-colors", str(image_colors),
             "-dither", "None",
             "-strip",
             f"PNG8:{tmp}",
@@ -359,6 +380,11 @@ class SiteBuilder:
         self.images: dict[str, dict] = {}  # ref -> {out_name, width, height, src}
         self.translator = Translator()
         self.ui: dict[str, dict[str, str]] = {}
+        self.image_max = int(os.environ.get("IMAGE_MAX", str(IMAGE_MAX)))
+        self.image_colors = int(os.environ.get("IMAGE_COLORS", str(IMAGE_COLORS)))
+        self.image_dither = os.environ.get("IMAGE_DITHER", IMAGE_DITHER)
+        if self.image_max < BLOCK or self.image_colors < 2:
+            raise ValueError("IMAGE_MAX must be at least 4 and IMAGE_COLORS at least 2")
 
     def process_image_ref(self, ref: str) -> dict:
         ref = ref.strip().lstrip("./")
@@ -371,7 +397,14 @@ class SiteBuilder:
         parts = list(Path(ref).with_suffix("").parts)
         out_name = "-".join(p.lower() for p in parts) + "-scrambled.png"
         dst = OUT_IMG_DIR / out_name
-        width, height = crunch_image(src, dst, self.password)
+        width, height = crunch_image(
+            src,
+            dst,
+            self.password,
+            image_max=self.image_max,
+            image_colors=self.image_colors,
+            image_dither=self.image_dither,
+        )
         info = {"out_name": out_name, "width": width, "height": height, "src": src}
         self.images[ref] = info
         print(f"image  {ref} -> assets/img/{out_name} ({width}x{height}, {dst.stat().st_size} bytes)")
@@ -630,6 +663,12 @@ class SiteBuilder:
             if old.name not in written_posts:
                 old.unlink()
                 print(f"removed stale posts/{old.name}")
+
+        expected_images = {info["out_name"] for info in self.images.values()}
+        for old in OUT_IMG_DIR.glob("*-scrambled.png"):
+            if old.name not in expected_images:
+                old.unlink()
+                print(f"removed stale assets/img/{old.name}")
 
         self.translator.save()
         if self.translator.calls:

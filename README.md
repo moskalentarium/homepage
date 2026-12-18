@@ -56,7 +56,9 @@ Copy `src/posts/_template.md` to `src/posts/YYYY-MM-slug.md` (for example `2026-
 - Files starting with `_` are skipped, so `_template.md` is never published.
 - Posts sort newest first by date. Home shows the latest 5 previews, each linking to its own page. Relevant lists other posts.
 
-Put photos in `src/img/` (original file) and reference them by filename. The build crunches every referenced image to fit 200x200, Floyd-Steinberg dithers to 256 colors, upscales 4x (so each source pixel is a 4x4 block), scrambles blocks, and writes `assets/img/<name>-scrambled.png`. Output is always a multiple of 4. Re-encoding to PNG strips EXIF and GPS data.
+Put photos in `src/img/` (original file) and reference them by filename. The build crunches every referenced image to fit 200x200, Floyd-Steinberg dithers to 256 colors, upscales 4x (so each source pixel is a 4x4 block), scrambles blocks, and writes `assets/img/<name>-scrambled.png`. Every build regenerates every referenced scrambled picture from `src/img/`, so deleting `assets/img/*.png` is never needed. Unreferenced `*-scrambled.png` files are removed automatically. Output is always a multiple of 4. Re-encoding to PNG strips EXIF and GPS data.
+
+Image settings can be changed in `.env` without editing code: `IMAGE_MAX` (default 200, the resize box), `IMAGE_COLORS` (default 256) and `IMAGE_DITHER` (default `FloydSteinberg`). Then run `bash tools/sync_and_build.sh` to rescramble every referenced photo with the new settings.
 
 ## Building
 
@@ -89,7 +91,7 @@ Writing workflow in short: edit or add a post in `src/posts/` (Obsidian works), 
 
 Every page gets three language buttons: EN, RU and SP, placed directly above the Relevant box. EN is the source language. RU is Russian and SP is Spanish (files use the `-sp` suffix and `<html lang="es">`).
 
-At build time `tools/build_site.py` translates post titles, month-year dates, post bodies, previews and the interface strings (nav, Password, buttons, messages, Relevant, About this site, footer) through Google Translate's public endpoint `translate.googleapis.com`. No API key is needed. Translations are cached in the local gitignored file `src/translations.json`, so repeat builds make no network calls and only new or edited text is retranslated. If the endpoint is unreachable on a clean cache, the build fails instead of publishing untranslated pages.
+At build time `tools/build_site.py` translates post titles, month-year dates, post bodies, previews and the interface strings (nav, Password, buttons, messages, Relevant, About this site, footer) through Google Translate's public endpoint `translate.googleapis.com`. No API key is needed. Translations are cached in the local gitignored file `src/translations.json`, so repeat builds make no network calls and only new or edited text is retranslated. If Google cannot be reached after retries, the build warns and keeps English text for the untranslated strings rather than failing the update, and it retries on the next build.
 
 Translated text is scrambled like the English text, with a scramble alphabet that includes accented Latin and Cyrillic letters. The browser decodes it after the password check, and language buttons switch between the matching translated page (for example `posts/artem-had-a-surgery.html`, `-ru.html`, `-sp.html`).
 
