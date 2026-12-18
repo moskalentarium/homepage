@@ -10,18 +10,17 @@ The layout is built from `OandJ-Example.html`: header, horizontal navigation bar
 - `posts/<slug>.html` — generated full post pages. Do not edit by hand.
 - `styles.css` — all styling.
 - `unlock.js` — password gate: unscrambles post texts and pictures with WebCrypto.
-- `tools/build_site.py` — build script: renders Markdown posts, crunches pictures, scrambles everything, writes `index.html`, `posts/*.html`, `assets/img/*-scrambled.png`, then commits and pushes them.
-- `tools/publish_site.py` — stages the generated site files, commits and pushes to origin/main.
+- `tools/build_site.py` — build script: renders Markdown posts, crunches pictures, scrambles everything, writes `index.html`, `posts/*.html`, `assets/img/*-scrambled.png`, then commits and pushes them along with `src/posts/`.
+- `tools/publish_site.py` — stages the generated site files and `src/posts`, commits and pushes to origin/main.
 - `tools/fetch_immich.py` — pulls photos from an Immich album into `src/img/`.
 - `tools/sync_site.py` — one-command flow: fetch new Immich photos, create draft posts for new photos, rebuild the site, commit and push.
 - `tools/sync_and_build.sh` — shell wrapper for `tools/sync_site.py`, accepts the same flags.
 - `tools/UltraCrunchatize_800percent.sh` — the example image pipeline this build follows.
 - `requirements.txt` — Python packages for the build (`markdown`, `Pillow`), plus system `magick` (ImageMagick).
 - `.env.example` — template for local secrets. Copy to `.env` and fill in. `.env` is gitignored.
-- `src/` — local plaintext source, gitignored so plaintext never lands in the public repo:
-  - `src/posts/` — one `.md` file per post, plus `_template.md`
-  - `src/templates/base.html` — page shell
-  - `src/img/` — original pictures and Immich downloads
+- `src/posts/` — tracked in git: one `.md` file per post, plus `_template.md`. Obsidian config and trash are ignored.
+- `src/templates/base.html`, `src/img/`, `src/immich.json` — local only, gitignored. Originals and templates never deploy.
+- `src/` — other local source stays out of git. Plaintext posts in `src/posts/` are committed to the repository, while the deployed pages remain scrambled.
 - `CNAME` and `.nojekyll` — GitHub Pages settings. Never delete `CNAME`.
 
 ## Secrets (.env)
@@ -62,7 +61,7 @@ Put photos in `src/img/` (original file) and reference them by filename. The bui
 
     python3 tools/build_site.py
 
-Uses `SITE_PASSWORD` from `.env` (or `SITE_PASSWORD=... python3 tools/build_site.py`). Rewrites `index.html`, `posts/*.html` and referenced `assets/img/*-scrambled.png`, then commits those generated files to git and pushes to `origin/main` automatically. Pass `--no-push` to build locally without committing or pushing. Commit edits to scripts and docs yourself; `src/` and `.env` stay out of git.
+Uses `SITE_PASSWORD` from `.env` (or `SITE_PASSWORD=... python3 tools/build_site.py`). Rewrites `index.html`, `posts/*.html` and referenced `assets/img/*-scrambled.png`, then commits those generated files plus `src/posts/` to git and pushes to `origin/main` automatically. Pass `--no-push` to build locally without committing or pushing. Commit edits to scripts and docs yourself; `src/img`, `src/templates` and `.env` stay out of git.
 
 ## Fetching from Immich
 
@@ -81,7 +80,7 @@ Add photos to the Website album in Immich, then run:
 
     bash tools/sync_and_build.sh
 
-or `python3 tools/sync_site.py` directly. It fetches new photos from the album into `src/img/`, creates a draft Markdown post in `src/posts/` for each new photo (named `YYYY-MM-<original name>.md`, dated by the photo's month-year, with `![Photo](immich-...)` already inside), rebuilds the scrambled site, and commits and pushes the generated site files. Edit the draft's title and body afterwards, then run `bash tools/sync_and_build.sh` again to rebuild and publish. `--no-drafts` fetches and rebuilds without creating drafts; `--force` re-downloads everything in the album first; `--no-push` builds locally without committing or pushing.
+or `python3 tools/sync_site.py` directly. It fetches new photos from the album into `src/img/`, creates a draft Markdown post in `src/posts/` for each new photo (named `YYYY-MM-<original name>.md`, dated by the photo's month-year, with `![Photo](immich-...)` already inside), rebuilds the scrambled site, and commits and pushes the generated site files plus `src/posts/`. After a successful push, `sync_and_build.sh` shows a desktop notification titled "Temeria updated" with the commit message, and a failure notification if the run fails. Edit the draft's title and body afterwards, then run `bash tools/sync_and_build.sh` again to rebuild and publish. `--no-drafts` fetches and rebuilds without creating drafts; `--force` re-downloads everything in the album first; `--no-push` builds locally without committing or pushing.
 
 Writing workflow in short: edit or add a post in `src/posts/` (Obsidian works), save, run `bash tools/sync_and_build.sh` (or `python3 tools/build_site.py`). Date, filename, preview, images, scrambling, build, commit and push are handled for you. Prose remains the one manual part.
 

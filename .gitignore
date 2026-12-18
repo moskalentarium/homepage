@@ -1,5 +1,9 @@
-# Local plaintext sources and original photos
-src/
+# Local plaintext sources and original photos.
+# Blog posts under src/posts are tracked in git; everything else in src/ stays local.
+src/*
+!src/posts/
+**/.obsidian/
+**/.trash/
 
 # Local secrets: API keys, passwords
 .env

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Stage, commit and push generated site files (index.html, posts/, assets/img/)."""
+"""Stage, commit and push generated site files plus the plaintext blog posts."""
 
 import subprocess
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SITE_PATHS = ["index.html", "posts", "assets/img"]
+SITE_PATHS = ["index.html", "posts", "assets/img", "src/posts"]
 
 
 def _git(*args: str) -> subprocess.CompletedProcess:
