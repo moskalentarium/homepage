@@ -77,8 +77,7 @@ p {
 }
 
 .site-header {
-  padding: 18px 0 12px;
-  border-bottom: 1px solid var(--black);
+  padding: 18px 0 14px;
   text-align: center;
 }
 
@@ -102,68 +101,28 @@ p {
   text-transform: uppercase;
 }
 
-.site-subtitle {
-  margin-top: 8px;
-  font-size: 14px;
-  font-style: italic;
-}
+/* ---------- Horizontal navigation bar ---------- */
 
-/* ---------- Three-column layout ---------- */
-
-.column-layout {
-  display: grid;
-  grid-template-columns: 190px minmax(0, 1fr) 210px;
-  gap: 24px;
-  align-items: start;
-  padding: 16px 0 22px;
-}
-
-.section-bar {
-  margin-bottom: 8px;
-  padding: 4px 8px;
+.top-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  margin: 0 0 18px;
+  padding: 8px 12px;
   border: 1px solid var(--black);
-  background: var(--black);
-  color: var(--white);
-  font-size: 12px;
+}
+
+.top-bar-home {
   font-weight: bold;
-  letter-spacing: 1px;
-  text-transform: uppercase;
 }
-
-/* ---------- Left sidebar ---------- */
-
-.menu {
-  margin: 0;
-  padding: 0 0 0 20px;
-  list-style: square;
-}
-
-.menu li {
-  margin: 3px 0;
-}
-
-.menu a {
-  font-size: 15px;
-}
-
-.sidebar-spacer {
-  height: 18px;
-}
-
-.sidebar-small {
-  margin: 0 0 8px;
-  padding: 0 2px;
-  font-size: 13px;
-}
-
-/* ---------- Main column ---------- */
 
 .unlock-form {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 10px;
-  margin: 14px 0 0;
+  gap: 6px 8px;
+  margin: 0 0 0 auto;
 }
 
 .unlock-form label {
@@ -172,21 +131,21 @@ p {
 
 .unlock-form input {
   min-width: 0;
-  padding: 4px 6px;
+  padding: 3px 6px;
   border: 1px solid var(--black);
   border-radius: 0;
   background: var(--white);
   color: var(--black);
-  font: 16px var(--font);
+  font: 15px var(--font);
 }
 
 .unlock-form button {
-  padding: 4px 14px;
+  padding: 3px 12px;
   border: 1px solid var(--black);
   border-radius: 0;
   background: var(--black);
   color: var(--white);
-  font: 16px var(--font);
+  font: 15px var(--font);
   cursor: pointer;
 }
 
@@ -201,10 +160,44 @@ p {
 }
 
 .unlock-status {
-  margin: 4px 0 0;
-  font-size: 14px;
+  margin: 0;
+  font-size: 13px;
   font-style: italic;
 }
+
+/* ---------- Two-column layout: main + Relevant ---------- */
+
+.column-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 210px;
+  gap: 24px;
+  align-items: start;
+  padding: 0 0 22px;
+}
+
+.section-bar {
+  margin-bottom: 8px;
+  padding: 4px 8px;
+  border: 1px solid var(--black);
+  background: var(--black);
+  color: var(--white);
+  font-size: 12px;
+  font-weight: bold;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+}
+
+.sidebar-spacer {
+  height: 18px;
+}
+
+.sidebar-small {
+  margin: 0 0 8px;
+  padding: 0 2px;
+  font-size: 13px;
+}
+
+/* ---------- Main column ---------- */
 
 h1 {
   margin: 0 0 8px;
@@ -291,6 +284,62 @@ canvas.teaser-photo {
   font-size: 15px;
 }
 
+/* ---------- Full post page ---------- */
+
+.post-full h1 {
+  margin-bottom: 4px;
+  font-size: 30px;
+  line-height: 1.15;
+}
+
+.post-full .post-meta {
+  margin-bottom: 14px;
+}
+
+.post-full-body {
+  font-size: 16px;
+}
+
+.post-full-body p {
+  max-width: 72ch;
+  margin: 0 0 12px;
+}
+
+.post-full-body h2 {
+  margin: 18px 0 6px;
+  font-size: 22px;
+}
+
+.post-full-body h3 {
+  margin: 16px 0 4px;
+  font-size: 18px;
+}
+
+.post-full-body ul,
+.post-full-body ol {
+  margin: 0 0 12px;
+  padding-left: 24px;
+}
+
+.post-full-body blockquote {
+  margin: 0 0 12px;
+  padding-left: 12px;
+  border-left: 3px solid var(--black);
+}
+
+img.post-photo,
+canvas.post-photo {
+  display: block;
+  width: 100%;
+  max-width: 520px;
+  height: auto;
+  margin: 4px 0 12px;
+  border: 1px solid var(--black);
+  background: var(--white);
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
 /* ---------- Right sidebar ---------- */
 
 .sidebar-panel {
@@ -346,17 +395,19 @@ canvas.teaser-photo {
     order: 1;
   }
 
-  .left-column {
-    order: 2;
-  }
-
   .right-column {
-    order: 3;
+    order: 2;
   }
 
   .site-logo-placeholder {
     padding: 14px 10px;
     font-size: 22px;
+  }
+}
+
+@media (max-width: 600px) {
+  .unlock-form {
+    margin-left: 0;
   }
 }
 

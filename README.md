@@ -2,70 +2,78 @@
 
 Personal family homepage. Plain HTML, CSS and one small JavaScript file for the password gate. No build framework, no trackers.
 
-The layout is built from `OandJ-Example.html`, kept in the repo as the structural reference. Class names follow that file: `.site-shell`, `.site-header`, `.column-layout`, `.left-column`, `.main-column`, `.right-column`, `.post-teaser`, `.section-bar`, `.sidebar-panel`.
+The layout is built from `OandJ-Example.html`: header placeholder, horizontal navigation bar (Home + password section), main column, right column with Relevant box and About this site, footer. Times New Roman, black and white.
 
 ## Files
 
-- `index.html` — the generated, scrambled page. Do not edit by hand.
-- `styles.css` — all styling. Times New Roman throughout, black and white only.
+- `index.html` — generated home page with post previews. Do not edit by hand.
+- `posts/<slug>.html` — generated full post pages. Do not edit by hand.
+- `styles.css` — all styling.
 - `unlock.js` — password gate: unscrambles post texts and pictures with WebCrypto.
-- `tools/scramble_site.py` — build script: crunches pictures and scrambles texts, writing `index.html` and `assets/img/*-scrambled.png`.
+- `tools/build_site.py` — build script: renders Markdown posts, crunches pictures, scrambles everything, writes `index.html`, `posts/*.html`, `assets/img/*-scrambled.png`.
+- `tools/fetch_immich.py` — pulls photos from an Immich album into `src/img/immich/`.
 - `tools/UltraCrunchatize_800percent.sh` — the example image pipeline this build follows.
-- `assets/img/ulo5gy0-scrambled.png` — test picture, scrambled.
-- `OandJ-Example.html` — reference markup. Do not edit.
-- `src/` — local plaintext source (`src/index.html` and `src/img/`). Gitignored on purpose so plaintext never lands in the public repo.
+- `requirements.txt` — Python packages for the build (`markdown`, `Pillow`), plus system `magick` (ImageMagick).
+- `src/` — local plaintext source, gitignored so plaintext never lands in the public repo:
+  - `src/posts/` — one `.md` file per post, plus `_template.md`
+  - `src/templates/base.html` — page shell
+  - `src/img/` — original pictures and Immich downloads
 - `CNAME` and `.nojekyll` — GitHub Pages settings. Never delete `CNAME`.
+
+## Writing a post
+
+Copy `src/posts/_template.md` to `src/posts/YYYY-MM-slug.md` (for example `2026-12-christmas-card.md`). Front matter is TOML, dates are month-year only:
+
+    +++
+    date = "2026-12"
+    title = "Christmas Card 2026"
+    excerpt = "A short preview for the home page."
+    +++
+
+    Body text in Markdown. Pictures: save the original in `src/img/` and write
+    `![Caption](filename.jpg)` in the body.
+
+- `date` must be `YYYY-MM` and displays as "December 2026".
+- Filename after the `YYYY-MM-` prefix becomes the URL slug (`posts/christmas-card.html`).
+- First picture in the body becomes the preview thumbnail on the home page.
+- Files starting with `_` are skipped, so `_template.md` is never published.
+- Posts sort newest first by date. Home shows the latest 5 previews, each linking to its own page. Relevant lists other posts.
+
+Put photos in `src/img/` (original file) and reference them by filename. The build crunches every referenced image to fit 200x200, Floyd-Steinberg dithers to 256 colors, upscales 4x (so each source pixel is a 4x4 block), scrambles blocks, and writes `assets/img/<name>-scrambled.png`. Output is always a multiple of 4. Re-encoding to PNG strips EXIF and GPS data.
+
+## Building
+
+    SITE_PASSWORD='your passphrase' python3 tools/build_site.py
+
+Rewrites `index.html`, `posts/*.html` and referenced `assets/img/*-scrambled.png`. Commit those outputs, not `src/`. Default placeholder password is `spevandy`; set a real one with `SITE_PASSWORD`.
+
+## Fetching from Immich
+
+Immich runs at `http://192.168.1.200:2283`. Create an API key in Immich account settings and pick an album (or pass its id):
+
+    IMMICH_API_KEY='...' IMMICH_ALBUM='Website' python3 tools/fetch_immich.py
+
+- Optional `IMMICH_URL` overrides the default URL; `--force` re-downloads existing assets.
+- Downloads each image at preview size into `src/img/immich/immich-<shortid>-<name>.<ext>`, keeps `src/immich.json` as a manifest, and skips assets already present.
+- Reference downloaded photos in a post as `![Caption](immich/immich-12345678-name.jpg)`, then run the build.
+- Album assets are read via `GET /api/albums`, `GET /api/albums/{id}`, and `GET /api/assets/{id}/thumbnail?size=preview` with `x-api-key` (verified against Immich 3.4.2; endpoints vary slightly by version). API keys and env vars stay local, never commit them. Plaintext originals stay in `src/` and never deploy.
 
 ## How scrambling works
 
 Password -> PBKDF2-SHA256 (150,000 iterations, separate salts for text and images) -> 32-byte key -> xorshift32 random stream.
 
-- Texts: every element with a `data-scramble` attribute gets a keyed monoalphabetic substitution over `A-Z a-z 0-9`. Spacing, punctuation and markup stay intact, so the locked page keeps its layout. Covers post titles, post dates, excerpts and the Relevant links.
-- Pictures: downscale to fit inside 200x200, Floyd-Steinberg dither to 256 colors, then upscale 4x nearest-neighbour so every source pixel is a 4x4 block. Pixels are then permuted in 4x4 blocks with the image key. `unlock.js` reverses the permutation on a canvas.
-- `unlock.js` checks the password against a scrambled token in `<body data-check="...">` before revealing anything.
-- The default test password is `spevandy`. It is a placeholder. Set a real one with `SITE_PASSWORD` when building.
+- Texts: every text node inside an element carrying `data-scramble` gets a keyed monoalphabetic substitution over `A-Z a-z 0-9`. Nested markup survives, so full post pages with paragraphs and links scramble and unscramble intact. Spacing and punctuation stay put. Covers post titles, month-year dates, excerpts, post bodies and Relevant links.
+- Pictures: 4x4 block permutation on the crunched PNG. `unlock.js` reverses it on a canvas.
+- `unlock.js` checks the password against a scrambled token in `<body data-check="...">` first.
+- Unlock is per page; the password is not remembered across pages.
 
-This is a client-side lock: it keeps casual visitors and search engines from reading posts or seeing pictures, but anyone who downloads the page can brute-force the password offline. It is not a substitute for real encryption for sensitive material. Use a strong passphrase.
-
-## Editing content
-
-Edit `src/index.html` (plaintext) and put original pictures in `src/img/`. Then rebuild with the password you want:
-
-    SITE_PASSWORD='your passphrase' python3 tools/scramble_site.py
-
-That rewrites `index.html` and every `assets/img/<name>-scrambled.png`. Commit the output, not `src/`.
-
-### Adding a picture
-
-1. Copy the original into `src/img/Name.png`.
-2. Reference its scrambled output in `src/index.html`:
-
-```html
-<img class="teaser-photo" src="assets/img/name-scrambled.png" alt="" width="800" height="500" data-scramble-block="4">
-```
-
-The script prints the final `WxH`; use those numbers in `width`/`height`. Output width and height are always a multiple of 4.
-
-### Adding or changing post text
-
-Wrap the text element with `data-scramble` in `src/index.html`, for example:
-
-```html
-<h2><a href="#" data-scramble>Post title</a></h2>
-<div class="excerpt" data-scramble>Short preview text.</div>
-```
-
-Leave UI text (Welcome, Read more, navigation) without the attribute so it stays readable while locked.
-
-### Adding a post preview
-
-Copy one `<article class="post-teaser">` block in the main column, newest at the top, edit title, `.post-meta`, picture and excerpt, then add the same title and link to the Relevant box on the right (with `data-scramble`). Rebuild.
+This is a client-side lock: casual visitors and search engines cannot read posts or see pictures, but anyone can brute-force the password offline. Not for secrets. Use a strong passphrase.
 
 ## Local preview
 
     python3 -m http.server 8000
 
-Then open http://localhost:8000. WebCrypto needs http://localhost or https; opening `index.html` from `file://` may not unlock.
+Then open http://localhost:8000. WebCrypto needs http://localhost or https; `file://` may not unlock.
 
 ## Deploying (GitHub Pages)
 

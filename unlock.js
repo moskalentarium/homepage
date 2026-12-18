@@ -1,4 +1,4 @@
-// Unlocks post texts and images that tools/scramble_site.py scrambled.
+// Unlocks post texts and images that tools/build_site.py scrambled.
 // Key derivation and scramble tables match the Python script byte for byte.
 
 const PBKDF2_ITERATIONS = 150000;
@@ -89,6 +89,24 @@ function buildPermutation(count, keyBytes) {
   return perm;
 }
 
+// Collect every text node inside the top-level [data-scramble] elements.
+// Working on text nodes keeps nested markup (links, paragraphs, images) intact.
+function collectTextEntries() {
+  const entries = [];
+  const seen = new Set();
+  for (const root of document.querySelectorAll("[data-scramble]")) {
+    if (root.parentElement && root.parentElement.closest("[data-scramble]")) continue;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) {
+      if (seen.has(node) || !node.nodeValue) continue;
+      seen.add(node);
+      entries.push([node, node.nodeValue]);
+    }
+  }
+  return entries;
+}
+
 function loadImage(src) {
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -153,14 +171,13 @@ async function main() {
   const status = document.getElementById("unlock-status");
   if (!form || !input || !button || !status) return;
 
-  const textEls = Array.from(document.querySelectorAll("[data-scramble]"));
-  const originalText = new Map(textEls.map((el) => [el, el.textContent]));
+  const textEntries = collectTextEntries();
   const imgEls = Array.from(document.querySelectorAll("img[data-scramble-block]"));
   const originalImg = new Map(imgEls.map((el) => [el, el.getAttribute("src")]));
   let unlocked = false;
 
   function lock() {
-    for (const el of textEls) el.textContent = originalText.get(el);
+    for (const [node, original] of textEntries) node.nodeValue = original;
     for (const el of imgEls) el.setAttribute("src", originalImg.get(el));
     unlocked = false;
     button.textContent = "Unlock";
@@ -187,7 +204,9 @@ async function main() {
         status.textContent = "Incorrect password.";
         return;
       }
-      for (const el of textEls) el.textContent = decodeText(originalText.get(el), map);
+      for (const [node, original] of textEntries) {
+        node.nodeValue = decodeText(original, map);
+      }
       await Promise.all(imgEls.map((el) => unscrambleImage(el, password)));
       unlocked = true;
       input.value = "";
