@@ -21,7 +21,8 @@ The layout is built from `OandJ-Example.html`: header, horizontal navigation bar
 - `src/posts/` — tracked in git: one `.md` file per post, plus `_template.md`. Obsidian config and trash are ignored.
 - `src/templates/base.html`, `src/img/`, `src/immich.json` — local only, gitignored. Originals and templates never deploy.
 - `src/` — other local source stays out of git. Plaintext posts in `src/posts/` are committed to the repository, while the deployed pages remain scrambled.
-- `CNAME` and `.nojekyll` — GitHub Pages settings. Never delete `CNAME`.
+- `CNAME` — GitHub Pages custom domain setting. Never delete `CNAME`.
+- `_config.yml` — GitHub Pages build settings. Excludes `src/`, `tools/`, README and other repo files so only the generated scrambled pages are published. Jekyll runs for this, so `.nojekyll` must not come back.
 
 ## Secrets (.env)
 

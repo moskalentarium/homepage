@@ -1,0 +1,11 @@
+# GitHub Pages build settings. Jekyll runs because .nojekyll is absent, and
+# everything listed under exclude stays in the repo but is not published to the
+# website. Only the scrambled HTML and images are served.
+exclude:
+  - src
+  - tools
+  - README.md
+  - requirements.txt
+  - .env.example
+  - .gitignore
+  - assets/img/README.md
