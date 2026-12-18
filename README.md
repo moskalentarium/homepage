@@ -11,8 +11,9 @@ The layout is built from `OandJ-Example.html`: header, horizontal navigation bar
 - `styles.css` — all styling.
 - `unlock.js` — password gate: unscrambles post texts and pictures with WebCrypto.
 - `tools/build_site.py` — build script: renders Markdown posts, crunches pictures, scrambles everything, writes `index.html`, `posts/*.html`, `assets/img/*-scrambled.png`.
-- `tools/fetch_immich.py` — pulls photos from an Immich album into `src/img/immich/`.
+- `tools/fetch_immich.py` — pulls photos from an Immich album into `src/img/`.
 - `tools/sync_site.py` — one-command flow: fetch new Immich photos, create draft posts for new photos, rebuild the site.
+- `tools/sync_and_build.sh` — shell wrapper for `tools/sync_site.py`, accepts the same flags.
 - `tools/UltraCrunchatize_800percent.sh` — the example image pipeline this build follows.
 - `requirements.txt` — Python packages for the build (`markdown`, `Pillow`), plus system `magick` (ImageMagick).
 - `.env.example` — template for local secrets. Copy to `.env` and fill in. `.env` is gitignored.
@@ -69,17 +70,17 @@ Immich runs at `http://192.168.1.200:2283`. Create an API key in Immich account 
     python3 tools/fetch_immich.py
 
 - `IMMICH_URL` and `IMMICH_ALBUM` also live in `.env`; `--force` re-downloads existing assets.
-- Downloads each image at preview size into `src/img/immich/immich-<shortid>-<name>.<ext>`, keeps `src/immich.json` as a manifest, and skips assets already present.
-- Reference downloaded photos in a post as `![Caption](immich/immich-12345678-name.jpg)`, then run the build.
+- Downloads each image at preview size into `src/img/immich-<shortid>-<name>.<ext>`, keeps `src/immich.json` as a manifest, and skips assets already present.
+- Reference downloaded photos in a post as `![Caption](immich-12345678-name.jpg)`, then run the build.
 - Album assets are read via `GET /api/albums`, `GET /api/albums/{id}`, and `GET /api/assets/{id}/thumbnail?size=preview` with `x-api-key` (verified against Immich 3.4.2; endpoints vary slightly by version). Plaintext originals stay in `src/` and never deploy.
 
 ### Automating the whole photo flow
 
 Add photos to the Website album in Immich, then run:
 
-    python3 tools/sync_site.py
+    bash tools/sync_and_build.sh
 
-It fetches new photos from the album, creates a draft Markdown post in `src/posts/` for each new photo (named `YYYY-MM-<original name>.md`, dated by the photo's month-year, with `![Photo](immich/...)` already inside), and rebuilds the scrambled site. Edit the draft's title, excerpt and body afterwards, then run `python3 tools/build_site.py` again. `--no-drafts` fetches and rebuilds without creating drafts; `--force` re-downloads everything in the album first.
+or `python3 tools/sync_site.py` directly. It fetches new photos from the album into `src/img/`, creates a draft Markdown post in `src/posts/` for each new photo (named `YYYY-MM-<original name>.md`, dated by the photo's month-year, with `![Photo](immich-...)` already inside), and rebuilds the scrambled site. Edit the draft's title, excerpt and body afterwards, then run `python3 tools/build_site.py` again. `--no-drafts` fetches and rebuilds without creating drafts; `--force` re-downloads everything in the album first.
 
 ## How scrambling works
 

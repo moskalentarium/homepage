@@ -3,7 +3,7 @@
 
 Steps:
   1. Fetch any new images from the Immich album configured in .env
-     (IMMICH_ALBUM / IMMICH_URL / IMMICH_API_KEY) into src/img/immich/.
+     (IMMICH_ALBUM / IMMICH_URL / IMMICH_API_KEY) into src/img/.
   2. For every downloaded photo that no Markdown post references yet, write a
      draft post in src/posts/YYYY-MM-<name>.md using the photo's month-year.
   3. Rebuild the scrambled site (index.html, posts/*.html, assets/img).
@@ -39,8 +39,8 @@ def existing_refs() -> set[str]:
         if md.name.startswith("_"):
             continue
         text = md.read_text(encoding="utf-8")
-        for match in re.finditer(r"immich/([A-Za-z0-9._-]+)", text):
-            refs.add(match.group(1))
+        for match in re.finditer(r"!\[[^\]]*\]\(([^)]+)\)", text):
+            refs.add(Path(match.group(1).strip()).name)
     return refs
 
 
@@ -84,7 +84,7 @@ def make_drafts() -> int:
             'excerpt = "A short preview for the home page. Replace this text."\n'
             "+++\n\n"
             "Replace this paragraph with the story behind the picture.\n\n"
-            f"![Photo](immich/{filename})\n"
+            f"![Photo]({filename})\n"
         )
         target.write_text(body, encoding="utf-8")
         refs.add(filename)

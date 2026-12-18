@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fetch photos from an Immich album into src/img/immich/.
+"""Fetch photos from an Immich album into src/img/.
 
 Environment variables:
   IMMICH_URL       Immich base URL (default http://192.168.1.200:2283)
@@ -7,7 +7,7 @@ Environment variables:
   IMMICH_ALBUM     Album name or album id in Immich (required)
 
 Each image asset is downloaded at preview size (JPEG/WebP from Immich, no EXIF
-to worry about) into src/img/immich/immich-<short id>.<ext>. A manifest in
+to worry about) into src/img/immich-<shortid>-<name>.<ext>. A manifest in
 src/immich.json records asset ids and files so repeat runs skip what is already
 there. Pass --force to re-download everything.
 
@@ -25,7 +25,7 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT_DIR = ROOT / "src" / "img" / "immich"
+OUT_DIR = ROOT / "src" / "img"
 MANIFEST = ROOT / "src" / "immich.json"
 DEFAULT_URL = "http://192.168.1.200:2283"
 EXT_BY_TYPE = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp", "image/gif": ".gif"}
