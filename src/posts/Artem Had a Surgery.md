@@ -3,7 +3,7 @@ date = "2026-12"
 title = "Artem Had a Surgery"
 +++
 
-![Surgery](immich-0e716fb2-img-4730.jpg)
+![Surgery](immich-0e716fb2-img-473.jpg)
 
 After years of struggling to breathe well from the right nostril, Artem finally decided to have a septoplasty. Having been cleared for the surgery, his date with the scalpel has been set to December 3, 2026. 
 
