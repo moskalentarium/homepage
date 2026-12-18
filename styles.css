@@ -158,6 +158,54 @@ p {
 
 /* ---------- Main column ---------- */
 
+.unlock-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin: 14px 0 0;
+}
+
+.unlock-form label {
+  font-weight: bold;
+}
+
+.unlock-form input {
+  min-width: 0;
+  padding: 4px 6px;
+  border: 1px solid var(--black);
+  border-radius: 0;
+  background: var(--white);
+  color: var(--black);
+  font: 16px var(--font);
+}
+
+.unlock-form button {
+  padding: 4px 14px;
+  border: 1px solid var(--black);
+  border-radius: 0;
+  background: var(--black);
+  color: var(--white);
+  font: 16px var(--font);
+  cursor: pointer;
+}
+
+.unlock-form button:hover {
+  background: var(--white);
+  color: var(--black);
+}
+
+.unlock-form button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.unlock-status {
+  margin: 4px 0 0;
+  font-size: 14px;
+  font-style: italic;
+}
+
 h1 {
   margin: 0 0 8px;
   font-size: 32px;
@@ -222,6 +270,16 @@ h1 {
   font-size: 11px;
   letter-spacing: 1px;
   text-transform: uppercase;
+}
+
+img.teaser-photo,
+canvas.teaser-photo {
+  display: block;
+  width: 150px;
+  height: auto;
+  background: var(--white);
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
 }
 
 .excerpt {
@@ -303,8 +361,13 @@ h1 {
 }
 
 @media (max-width: 480px) {
-  .teaser-photo {
+  .teaser-photo,
+  img.teaser-photo,
+  canvas.teaser-photo {
     width: 110px;
+  }
+
+  span.teaser-photo {
     height: 110px;
   }
 
